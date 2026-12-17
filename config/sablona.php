@@ -71,6 +71,23 @@ return [
     'vyhledavani' => null,
 
     /*
+     * Rychlost webu (LCP – portál ji měří v kroku Rychlost webu, cíl pod 2,5 s):
+     *   pisma  – písma nadpisu a textu (cesty v public/, jen .woff2), která
+     *            <head> přednačte – nadpis pak nečeká, až prohlížeč stáhne CSS.
+     *   limit_obrazku_kb – PNG/JPG v public/ větší než tohle musí mít vedle
+     *            sebe .webp (simren:obrazky-webp ho vyrobí, RychlostWebuTest hlídá).
+     *   vyjimky – soubory, které WebP být nesmí (obrázek pro sdílení og:image –
+     *            LinkedIn WebP v náhledu nečte), cesty v public/ nebo jejich konce.
+     * Hlavní obrázek úvodu: <x-hlavni-obrazek> + Seo::stranka()->hlavniObrazek().
+     */
+    'rychlost' => [
+        'pisma' => [],
+        'limit_obrazku_kb' => 100,
+        // icon-512.png: ikona v site.webmanifest – musí zůstat PNG.
+        'vyjimky' => ['og.jpg', 'og.png', 'sdileni.jpg', 'icon-512.png'],
+    ],
+
+    /*
      * Volitelné doplňky šablony (v CRM se volí v okně „Realizace: projekt a web“,
      * popis v .simren/sablona.yml). Zapíná se tady (commit), ne v .env –
      * je to vlastnost projektu. Vypnutý doplněk aplikace nemá: nenačte jeho
@@ -79,10 +96,16 @@ return [
      *   platby    – platební brána (Comgate, Mo.one), docs/platby.md
      *   fakturace – napojení na fakturace.simren.cz (klíče zapíše portál),
      *               stav napojení a bankovní účet pro doklady, docs/fakturace.md
+     *   mobil     – API /api/v1 pro mobilní aplikaci (repo <název>-app ze šablony
+     *               simren-mobil-starter, CRM ho založí s doplňkem), docs/mobilni-api.md
+     *   mcp       – AI asistent: klient připojí vlastní Claude / ChatGPT / Mistral
+     *               (MCP + OAuth), AI upravuje obsah s návrhy a vrácením, docs/mcp.md
      */
     'doplnky' => [
         'platby' => (bool) env('SABLONA_DOPLNEK_PLATBY', false),
         'fakturace' => (bool) env('SABLONA_DOPLNEK_FAKTURACE', false),
+        'mobil' => (bool) env('SABLONA_DOPLNEK_MOBIL', false),
+        'mcp' => (bool) env('SABLONA_DOPLNEK_MCP', false),
     ],
 
     /*

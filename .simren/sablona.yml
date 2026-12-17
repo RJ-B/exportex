@@ -8,7 +8,7 @@
 #   nazev, popis   název a jedna věta na kartu
 #   druhy          NA_MIRU (vývoj na zakázku) | PRODUKT (SaaS) | INTERNI; prázdné = obecná
 #   obsahuje       web | administrace | firmy | api | mobil (štítky na kartě)
-#   test           má testovací prostředí (<název>.test.simren.cz)
+#   test           má testovací prostředí (<název>.simrendev.cz)
 #   balicky        vydává instalační balíčky na download.simren.cz
 #   vzhledy        vzhled administrace (Filament, MoonShine…) – CRM ho při víc vzhledech nabídne
 #                  v okně Realizace; vzhled s `repo` je jiná šablona se stejným jádrem a projekt
@@ -17,8 +17,19 @@
 #                  (config/sablona.php → doplnky.platby, docs/platby.md); fakturace –
 #                  napojení na fakturace.simren.cz (klíče do .env zapíše portál: test
 #                  testovací, produkce ostré; docs/fakturace.md); sso – Sdílené
-#                  přihlášení (připravujeme)
-#   druhe_repo     druhé repo zakládané spolu s tímhle ({sablona, pripona, druh, nazev})
+#                  přihlášení (připravujeme); mobil – Mobilní aplikace: API /api/v1 pro aplikaci
+#                  (config/sablona.php → doplnky.mobil, docs/mobilni-api.md) a CRM k projektu
+#                  založí i repo aplikace (druhe_repo s `doplnek: mobil`); mcp – AI asistent: klient
+#                  připojí vlastní Claude / ChatGPT / Mistral, AI upravuje obsah s návrhy a vrácením
+#                  (config/sablona.php → doplnky.mcp, docs/mcp.md)
+#   server         které volby kroku „Server“ v okně Realizace šablona pokrývá: web (veřejný web
+#                  s administrací) | aplikace (jen za přihlášením) | api (jen API pro mobilní
+#                  aplikaci) | zadny (jen mobilní aplikace, bez webu, databáze a domény); CRM podle
+#                  druhu, serveru a vzhledu vybere šablonu
+#   mobil          jak šablona umí mobilní aplikaci: ne | volitelne (krok „Mobilní aplikace“ ano/ne
+#                  = doplněk mobil) | vzdy (aplikace je vždy, krok napevno ano)
+#   druhe_repo     druhé repo zakládané spolu s tímhle ({sablona, pripona, druh, nazev, doplnek});
+#                  s `doplnek` jen když je ten doplněk v okně Realizace zaškrtnutý
 #   samostatna     false = šablona se v okně nenabízí, jen jako druhé repo nebo vzhled jiné (výchozí true)
 
 verze: 1
@@ -34,4 +45,14 @@ vzhledy:
   - kod: moonshine
     nazev: MoonShine
     repo: SimRen-sro/simren-moonshine-starter
-doplnky: [platby, fakturace]
+server: [web]
+mobil: volitelne
+doplnky: [platby, fakturace, mobil, mcp]
+# S doplňkem mobil CRM založí i repo <název repa>-app ze šablony mobilní aplikace a portál ho
+# připojí ke stejnému projektu.
+druhe_repo:
+  sablona: SimRen-sro/simren-mobil-starter
+  pripona: -app
+  druh: mobil
+  nazev: Mobilní aplikace
+  doplnek: mobil

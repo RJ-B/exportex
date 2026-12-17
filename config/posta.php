@@ -1,5 +1,6 @@
 <?php
 
+use App\Aplikace\ObnovaHeslaAplikace;
 use App\Mail\NovaZprava;
 use App\Mail\OznameniMail;
 use App\Platby\Mail\OdkazKZaplaceni;
@@ -61,6 +62,7 @@ return [
         OdkazKZaplaceni::class => 'objednavky',
         PlatbaPrijata::class => 'doklady',
         PlatbaVracena::class => 'doklady',
+        ObnovaHeslaAplikace::class => 'ucty',
     ],
 
     /*

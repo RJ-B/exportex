@@ -10,6 +10,7 @@ use App\Filament\Pages\Prehled;
 use App\Filament\Rozlozeni;
 use App\Filament\Widgets\StavAplikace;
 use App\Http\Middleware\BezpecnostniHlavicky;
+use App\Http\Middleware\CiselnaPole;
 use App\Http\Middleware\KanonickaDomena;
 use App\Http\Middleware\NastavJazyk;
 use App\Platby\PlatbyServiceProvider;
@@ -34,6 +35,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Simren\Mcp\McpServiceProvider;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -106,6 +108,8 @@ class AdminPanelProvider extends PanelProvider
             ->when(PlatbyServiceProvider::zapnuto(), fn (Panel $panel) => PlatbyServiceProvider::panel($panel))
             // Doplněk Fakturace (docs/fakturace.md): Nastavení → Fakturace (stav napojení, bankovní účet pro doklady).
             ->when(FakturaceServiceProvider::zapnuto(), fn (Panel $panel) => FakturaceServiceProvider::panel($panel))
+            // Doplněk AI asistent (docs/mcp.md): Připojení, Návrhy, Změny od AI, Fotky, Klíče, Log.
+            ->when(McpServiceProvider::zapnuto(), fn (Panel $panel) => McpServiceProvider::panel($panel))
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 StavAplikace::class,
@@ -123,6 +127,8 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
                 KanonickaDomena::class,
                 BezpecnostniHlavicky::class,
+                // Číselná pole bez šipek a bez změny kolečkem myši (css/cisla.css, js/cisla.js).
+                CiselnaPole::class,
             ])
             ->authMiddleware([
                 Authenticate::class,

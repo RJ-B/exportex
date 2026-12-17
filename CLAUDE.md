@@ -102,6 +102,9 @@ nic se nebuildí. Vlastní CSS a JS patří do `public/` jako hotové soubory.
   `/zdravi`, ne text stránky.
 - Testovací web se neindexuje (noindex mimo produkci); `robots.txt` a `sitemap.xml`
   skládá aplikace (`App\Support\MapaWebu`) – statický `public/robots.txt` nepatří.
+- Vyhledávače (`config/vyhledavace.php`): ověřovací meta značky Google a Seznamu (`seo.overeni`, jen
+  produkce) a klíč IndexNow (`/<klíč>.txt`, `simren:indexnow` posílá nové a změněné adresy ze sitemapy)
+  – hodnoty zapisuje portál do `.env` při předání do produkce, ručně se nedoplňují.
 - Do produkce jen tlačítkem v CRM po potvrzení. Nikdy ručně na serveru.
 - **Verze se vydávají jen v portálu** (projekt → Verze → Vydat) – nikdy `gh release create`
   ani `git tag vX.Y.Z` + push (ani v agentech). Vydání mimo portál přeskočí přepočet instalací
@@ -128,6 +131,28 @@ cesta, která přihlašuje (odkaz, vstup…), musí druhý krok vyžadovat taky.
 Každý web má **Ochranu osobních údajů** (vzor v šabloně, doplní se jen co se liší) – nemazat ji
 a nevypínat; při nové funkci, která zpracovává osobní údaje, doplnit její část do textu.
 
+## Povinná výbava šablony – nikdy nenahrazovat
+
+Repo zakládá CRM ze šablony a CRM i portál počítají s tím, co v ní je. Když se do repa přenáší
+**hotová aplikace** (vznikla jinde a teď se „navazuje“ na repo založené ze šablony), **aplikace se
+přenáší do šablony, šablona se jí nenahrazuje**. Racky (`SimRen-sro/rack`, 3. 11. 2026) dostaly
+místo šablony celou vlastní aplikaci – z CRM pak nešlo založit účet správce (portál: „There are no
+commands defined in the "simren" namespace.“) a do administrace na serveru nesměl nikdo
+(uživatel bez `FilamentUser`/role mimo lokál = 403). Zůstat musí vždy:
+
+- **Účet správce z CRM** – `simren:spravce` (`ZalozSpravce` + `ZalozSpravceTest`): CRM Můj účet správce →
+  portál → shim `portal-deploy <projekt> superadmin`. Patří k němu `users.role` (superadmin > admin > klient),
+  `jmeno` + `prijmeni`, kontrola přístupu do administrace podle role, nastavení hesla
+  (`nastaveni-hesla`, platí 24 h) a jednorázové přihlášení (`PrihlaseniZCrm`, route `prihlaseni-z-crm`).
+  Superadmina nezakládá žádný seeder.
+- **Portál** – `.simren/projekt.yml`, `/zdravi` a `simren:zdravi --json`, `simren:prenos`, `simren:udrzba`,
+  `simren:recenzent`, `simren:chyby`, `logs:prune`.
+- **Pošta** – transport `posta`, `posta:z-portalu`, `posta:fronta`.
+- **Provozní logy** (superadmin) a Ochrana osobních údajů.
+
+Když aplikace něco z toho nepotřebuje, rozhoduje uživatel – nemazat potichu. Po přenosu musí projít
+celá sada testů šablony (hlavně `ZalozSpravceTest`, `PrihlaseniZCrmTest`, `NastaveniHeslaTest`).
+
 ## Pravidla
 
 - **Statistiky a přehledy počtů nikdy nepočítají superadminy** (vývojáři Sim&Ren testují naostro – prodávají,
@@ -146,8 +171,11 @@ a nevypínat; při nové funkci, která zpracovává osobní údaje, doplnit jej
   patří do části v `config/prenos.php` (párovací `klic`, `vazby`), jinak ji přenos z testu nepřenese.
   Šifrované hodnoty (`Crypt`, `encrypted`) se nepřenáší a po importu celé databáze se nečitelné vymažou
   (`Sifrovane`) – tajemství nikdy neposílat čitelně mimo server.
-- **Na produkci nikdy mailer `log` ani `array`** – e-mail by se tvářil jako odeslaný. `simren:zdravi` to hlásí
-  portálu (blok `posta`) a záznam v Logy → E-maily je „neodesláno“.
+- **Na produkci nikdy mailer `log` ani `array`** – e-mail by se tvářil jako odeslaný. V `.env` produkce vždy
+  `MAIL_MAILER=posta` (i `.env.example`). Pojistka `App\Support\Posta\PojistkaProdukce` (z `Propojeni::pouzij`)
+  na produkci log/array přepne na `posta`: propojená aplikace pošle přes Poštu, nepropojená skončí chybou
+  (`PostaTransport`), ne tichým „odesláno“; `simren:zdravi` to hlásí portálu (blok `posta`, `ok = false`,
+  `pojistka = true`). Lokálně a v testech beze změny. Pojistku nerušit.
 - **Testovací schránka** (docs/testovaci-schranka.md): na testu jde každý e-mail jen na test@simren.cz
   (`TestovaciSchranka`, obal transportu v `LoggingMailManager` – nerušit), produkce nikdy; produkce
   s odesílatelem test@simren.cz = chyba v `/zdravi`. Testovací adresu nikdy do databáze ani do přenosu dat.
@@ -191,9 +219,17 @@ a nevypínat; při nové funkci, která zpracovává osobní údaje, doplnit jej
   portál (test testovací, produkce ostré), nikdy ručně. Bankovní účet pro doklady se ukládá ve fakturaci přes API
   (`App\Fakturace\Fakturace::ulozUdajeFirmy`, `firma:udaje`), web ho neukládá; testovací napojení jen čte. Webhook
   jen s podpisem V2, události projekt poslouchá přes `FakturaceUdalost`.
+- **Doplněk AI asistent (MCP)** (docs/mcp.md, `config/sablona.php` → `doplnky.mcp`): **jádro je composer balíček `simren/mcp`** (repo `SimRen-sro/simren-mcp`) – měnit jen tam, nikdy ve `vendor/` ani kopií do projektu; v projektu jen `config/mcp.php` a vlastní nástroje. AI smí jen nástroje z `config/mcp.php`
+  (třídy nad `Simren\Mcp\Nastroj`). Nástroj **nikdy nemaže**, nemění ceny existujících položek, platby, uživatele, role
+  ani hesla, nevrací osobní údaje zákazníků a neposílá e-maily; zapisuje **jen přes `Kontext`** (`zapisNastaveni`,
+  `zapisModel`, `zalozModel` – kvůli Změnám od AI a vrácení), nové záznamy (zboží…) zakládá neaktivní. Texty nástrojů
+  přes `__()` – vlastní soubor projektu (`lang/*/mcp.php` patří balíčku). Režim Jen návrhy, limity, log a vypínač neobcházet.
 - Slovo se v rozhraní neláme uprostřed (`word-break: break-all` ne).
 - Chyby aplikace čte portál Sim&Ren (`simren:chyby`, `App\Support\ChybyAplikace`) a vyřešení jde oběma
   směry – `error_logs`, `ErrorLogger` ani tenhle příkaz neměnit tak, aby se rozbil otisk nebo výstup.
+  Otisk je bez čísla řádku; chyby plateb mají `kategorie = platby` (portál je hlásí hned) – odchycenou chybu
+  plateb vždy `capture($e, [...], ErrorLogger::PLATBY)` nebo s kontextem `platba`, nikdy jen `Log::warning`.
+- Výkon měří `MeritVykon` / `App\Support\Vykon` (portál čte `simren:vykon`) – nikdy neukládat hodnoty dotazů ani query string.
 - Balíčkovač pro JS, kdyby byl potřeba: npm.
 - **Čas:** aplikace i databáze v `Europe/Prague` (`APP_TIMEZONE`), v databázi místní čas bez pásma.
   Ven (API, webhooky, JSON, shim) jen ISO 8601 s posunem (`toIso8601String()`), nikdy holé

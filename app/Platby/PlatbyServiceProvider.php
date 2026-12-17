@@ -51,6 +51,12 @@ class PlatbyServiceProvider extends ServiceProvider
                 ->name('platby-overeni')
                 ->withoutOverlapping(10, false)
                 ->when(fn () => Platby::maCekajici());
+
+            // Platby, které visí a samy se neozvou → Chyby (kategorie platby, portál hned).
+            $schedule->call(fn () => app(HlidaniPlateb::class)->zkontroluj())
+                ->hourlyAt(17)
+                ->name('platby-hlidani')
+                ->withoutOverlapping(30, false);
         });
     }
 

@@ -3,10 +3,13 @@
 namespace App\Support;
 
 use App\Enums\StavWebu;
+use App\Models\MailLog;
 use App\Models\Nastaveni;
 use App\Platby\StavPlateb;
 use App\Support\Posta\StavPosty;
 use App\Support\Posta\TestovaciSchranka;
+use App\Support\Vyhledavace\IndexNow;
+use App\Support\Vykon\VykonAplikace;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -114,8 +117,13 @@ final class Zdravi
             'tvrde' => $tvrde,
             'planovac' => self::planovac(),
             'fronta' => self::fronta(),
+            // Selhané e-maily za 24 h (log odeslaných) – portál od 3 hlásí „Selhávají e-maily“.
+            'maily' => self::maily(),
             'chyby' => self::chyby(),
             'disk' => self::disk(),
+            // Výkon za 24 h (MereniVykonu): p50/p95, nejpomalější trasy, pomalé a opakované dotazy.
+            // Portál z toho kreslí trend a hlásí jen trvalé zhoršení.
+            'vykon' => rescue(fn () => VykonAplikace::proZdravi(), null, false),
             // Pošta (posta.simren.cz): ok=false = pošta neodchází (nepropojeno, Pošta
             // nedostupná, nedoručené nad prahem) – portál otevře incident „Neodchází pošta“.
             'posta' => rescue(fn () => StavPosty::proZdravi(), null, false),
@@ -128,6 +136,17 @@ final class Zdravi
             // platba a chyba. Portál ukáže stav a u produkce upozorní na testovací
             // režim nebo chybějící klíče. Nikdy hodnoty klíčů (StavPlateb).
             'platby' => rescue(fn () => StavPlateb::proZdravi(), null, false),
+            // Vyhledávače: ověřovací značky v hlavičce (jen názvy) a poslední odeslání IndexNow.
+            // Portál to ukáže v záložce Vyhledávače. Nikdy klíč (IndexNow::proZdravi).
+            'vyhledavace' => rescue(fn () => IndexNow::proZdravi(), null, false),
+            // Doplněk Mobilní aplikace: odkazy do aplikace (/.well-known/) – portál podle toho
+            // zapíše APLIKACE_* (Team ID, bundle, SHA-256) v kroku Odkazy do aplikace.
+            'odkazy_aplikace' => config('sablona.doplnky.mobil') ? [
+                'zapnuto' => true,
+                'cesty' => array_values((array) config('aplikace.odkazy.cesty', [])),
+                'ios' => filled(config('aplikace.odkazy.apple_team')) || filled(config('aplikace.odkazy.ios_app_id')),
+                'android' => filled(config('aplikace.odkazy.android_otisky')),
+            ] : null,
         ];
     }
 
@@ -184,14 +203,40 @@ final class Zdravi
     }
 
     /**
+     * Selhané e-maily za 24 h z logu odeslaných (MailLog) a poslední chyba –
+     * bez e-mailových adres a obsahu zpráv. Null = nezjištěno.
+     *
+     * @return array{selhane_24h: int, posledni: ?string, chyba: ?string}|null
+     */
+    private static function maily(): ?array
+    {
+        try {
+            $selhane = MailLog::query()->where('status', MailLog::STATUS_FAILED)->where('failed_at', '>=', now()->subDay());
+            $posledni = (clone $selhane)->latest('failed_at')->first(['failed_at', 'error']);
+            $chyba = $posledni?->error ? preg_replace('/[^\s<>@"\'(),;:]+@[^\s<>@"\'(),;:]+/', '…', (string) $posledni->error) : null;
+
+            return [
+                'selhane_24h' => $selhane->count(),
+                'posledni' => CasAplikace::zVenku($posledni?->failed_at)?->toIso8601String(),
+                'chyba' => $chyba !== null ? Str::limit($chyba, 200) : null,
+            ];
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Fronta a selhané úlohy – ze spojení, kde opravdu leží (v aplikaci
      * s databází na firmu to nebývá výchozí spojení).
      *
-     * @return array{cekajici: ?int, nejstarsi_s: ?int, selhane: ?int}
+     * selhane = všechny ve failed_jobs, selhane_24h = jen za posledních 24 h
+     * (podle toho portál hlásí upozornění – staré selhání ho nedrží otevřené).
+     *
+     * @return array{cekajici: ?int, nejstarsi_s: ?int, selhane: ?int, selhane_24h: ?int}
      */
     private static function fronta(): array
     {
-        $vysledek = ['cekajici' => null, 'nejstarsi_s' => null, 'selhane' => null];
+        $vysledek = ['cekajici' => null, 'nejstarsi_s' => null, 'selhane' => null, 'selhane_24h' => null];
         $fronta = (array) config('queue.connections.'.config('queue.default'), []);
 
         try {
@@ -211,6 +256,8 @@ final class Zdravi
 
             if (Schema::connection($selhane)->hasTable($tabulka)) {
                 $vysledek['selhane'] = DB::connection($selhane)->table($tabulka)->count();
+                $vysledek['selhane_24h'] = DB::connection($selhane)->table($tabulka)
+                    ->where('failed_at', '>=', now()->subDay())->count();
             }
         } catch (Throwable) {
             // Diagnostika fronty nesmí shodit zbytek – null = nezjištěno.

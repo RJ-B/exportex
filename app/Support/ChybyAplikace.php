@@ -21,7 +21,11 @@ use App\Models\ErrorLog;
  */
 class ChybyAplikace
 {
-    public const VERZE = 1;
+    /**
+     * 2 = šablona 1.2.0: otisk bez čísla řádku, `kategorie` (platby → portál hned
+     * a kriticky), `uroven` a `otisk_drive` (původní otisk – portál převezme incident).
+     */
+    public const VERZE = 2;
 
     /** Nejvýš tolik skupin v jednom výpisu (nejnovější výskyt první). */
     public const LIMIT = 200;
@@ -95,6 +99,9 @@ class ChybyAplikace
     {
         return [
             'otisk' => $e->fingerprint,
+            'otisk_drive' => $e->getAttribute('otisk_drive'),
+            'kategorie' => $e->getAttribute('kategorie'),
+            'uroven' => $e->getAttribute('level') ?? 'error',
             'vyjimka' => $e->exception,
             'zprava' => $e->message,
             'soubor' => $e->shortFile(),

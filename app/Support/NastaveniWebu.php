@@ -34,7 +34,8 @@ class NastaveniWebu
         }
 
         return [
-            'analytics' => array_filter(['ga4' => $w['ga4_id'], 'seznam' => $w['seznam_id']]),
+            // Bez vlastního GA4 ID měří účet Sim&Ren, který zapsal portál (Vyhledavace\Overeni::ga4).
+            'analytics' => array_filter(['ga4' => $w['ga4_id'] ?: Vyhledavace\Overeni::ga4(), 'seznam' => $w['seznam_id']]),
             'marketing' => array_filter(['google_ads' => $w['google_ads_id'], 'sklik' => $w['sklik_id']]),
         ];
     }

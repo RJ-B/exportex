@@ -75,6 +75,11 @@ class AuditableObserver
 
     private function write(Model $model, string $action, ?array $old, ?array $new): void
     {
+        // Automatické zápisy aplikace (AuditLogger::bezZaznamu) do Aktivity nepatří.
+        if (! AuditLogger::zapisujeZmeny()) {
+            return;
+        }
+
         // Stav webu (Správa aplikace → Stav webu) jako vlastní čitelná událost.
         if ($model instanceof Nastaveni && $model->getAttribute('klic') === StavWebu::KLIC && $action !== 'deleted') {
             AuditLogger::record(

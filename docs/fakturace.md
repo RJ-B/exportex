@@ -11,7 +11,7 @@ přes API a o výsledku se dozví webhookem. Doplněk je ve výchozím stavu **v
    `'fakturace' => (bool) env('SABLONA_DOPLNEK_FAKTURACE', false)` na `true` (env je jen pro testy).
 2. Portál web napojí sám a klíče zapíše do `.env` (`FAKTURACE_URL`, `FAKTURACE_TOKEN`,
    `FAKTURACE_WEBHOOK_SECRET`, `FAKTURACE_REZIM`):
-   - **test** (`*.test.simren.cz`) dostane **testovací napojení** – doklady `TEST-…`, mimo účetnictví,
+   - **test** (`*.simrendev.cz`) dostane **testovací napojení** – doklady `TEST-…`, mimo účetnictví,
      e-mailem jen na testovací adresy; produkce je nikdy neuvidí,
    - **produkce** (při předání) dostane **nové ostré napojení** s vlastními klíči. `.env` se při
      přenosu dat z testu nepřenáší, produkce testovací klíče nedostane.

@@ -85,7 +85,8 @@ class PruvodceNastaveniTest extends TestCase
     {
         $this->actingAs($this->spravce('klient'));
         $this->assertFalse(DokonceteNastaveni::canView());
-        Livewire::test(DokonceteNastaveni::class)->call('skryt')->assertForbidden();
+        // Filament s bezpečnostní opravou 12/2026: neviditelný widget = 404 (dřív 403) – k akci se nedostane.
+        Livewire::test(DokonceteNastaveni::class)->call('skryt')->assertNotFound();
     }
 
     public function test_krok_ktery_spadne_neni_hotovy(): void

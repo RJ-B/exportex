@@ -42,6 +42,8 @@ final class Seo
 
     private ?string $obrazek = null;
 
+    private ?string $hlavniObrazek = null;
+
     private string $typ = 'website';
 
     /** @var list<array{0: string, 1: string}> */
@@ -105,6 +107,28 @@ final class Seo
         $this->obrazek = filled($obrazek) ? $obrazek : null;
 
         return $this;
+    }
+
+    /**
+     * Hlavní (největší) obrázek nahoře na stránce – <head> ho přednačte s přednostní
+     * prioritou, ať LCP nečeká na CSS. Na stránce ho vypiš přes <x-hlavni-obrazek>.
+     */
+    public function hlavniObrazek(?string $url): self
+    {
+        $this->hlavniObrazek = filled($url) ? $url : null;
+
+        return $this;
+    }
+
+    /** @return list<string> písma k přednačtení (config sablona.rychlost.pisma) */
+    public function pismaKPrednacteni(): array
+    {
+        return array_values(array_filter((array) config('sablona.rychlost.pisma'), fn ($p) => str_ends_with((string) $p, '.woff2')));
+    }
+
+    public function hlavniObrazekUrl(): ?string
+    {
+        return $this->hlavniObrazek;
     }
 
     /** og:type – website, article, product… */

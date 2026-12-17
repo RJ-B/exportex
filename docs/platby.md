@@ -23,7 +23,7 @@ Kód doplňku je celý v `app/Platby/`, `routes/platby.php`, `resources/views/pl
 | Prostředí | Brána | Peníze |
 |---|---|---|
 | lokálně (`APP_ENV=local`) a testy | **simulace** – stránka s tlačítky Zaplatit / Zamítnout / Zrušit (`PLATBY_SIMULACE=true`); s `false` testovací brána | žádné |
-| testovací web (`APP_ENV=staging`, `*.test.simren.cz`) | **vždy testovací brána Sim&Ren** – Mo.one (`PLATBY_TEST_MOONE_URL`, výchozí `https://api-test.znpay.tech`), údaje z `.env` | žádné; s ostrou URL `https://api.znpay.tech` **skutečné** |
+| testovací web (`APP_ENV=staging`, `*.simrendev.cz`) | **vždy testovací brána Sim&Ren** – Mo.one (`PLATBY_TEST_MOONE_URL`, výchozí `https://api-test.znpay.tech`), údaje z `.env` | žádné; s ostrou URL `https://api.znpay.tech` **skutečné** |
 | produkce, režim **Testovací** (výchozí) | testovací brána Sim&Ren | žádné; s ostrou URL **skutečné** |
 | produkce, režim **Ostrý** | **brána klienta** – Comgate nebo Mo.one, údaje z administrace | ostré |
 

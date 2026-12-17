@@ -34,7 +34,7 @@ class ChybyProPortalTest extends TestCase
         $this->artisan('simren:chyby', ['--json' => true])->assertSuccessful();
 
         $vypis = ChybyAplikace::vypis();
-        $this->assertSame(1, $vypis['verze']);
+        $this->assertSame(2, $vypis['verze']);
         $this->assertTrue($vypis['ok']);
         $radek = $vypis['chyby'][0];
         $this->assertSame($chyba->fingerprint, $radek['otisk']);

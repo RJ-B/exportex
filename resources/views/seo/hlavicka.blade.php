@@ -11,6 +11,13 @@
 @endif
 <meta name="robots" content="{{ $seo->robots() }}">
 <link rel="canonical" href="{{ $seo->kanonicka() }}">
+@foreach ($seo->pismaKPrednacteni() as $pismo)
+<link rel="preload" href="{{ asset(ltrim($pismo, '/')) }}" as="font" type="font/woff2" crossorigin>
+@endforeach
+@if ($seo->hlavniObrazekUrl())
+<link rel="preload" href="{{ $seo->hlavniObrazekUrl() }}" as="image" fetchpriority="high">
+@endif
+@include('seo.overeni')
 <meta property="og:type" content="{{ $seo->typStranky() }}">
 <meta property="og:site_name" content="{{ $seo->nazevWebu() }}">
 <meta property="og:locale" content="{{ \App\Support\Jazyky\Jazyky::regionalni() }}">

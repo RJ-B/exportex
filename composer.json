@@ -9,9 +9,12 @@
         "php": "^8.5",
         "chillerlan/php-qrcode": "^5.0",
         "filament/filament": "^5.0",
+        "firebase/php-jwt": "^7.0",
         "laravel/framework": "^13.17",
         "laravel/passkeys": "^0.2.1",
-        "laravel/tinker": "^3.0"
+        "laravel/sanctum": "^4.3",
+        "laravel/tinker": "^3.0",
+        "simren/mcp": "^1.12.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -31,7 +34,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Tests\\": "tests/"
+            "Tests\\": "tests/",
+            "Simren\\Mcp\\Tests\\": "vendor/simren/mcp/tests/"
         }
     },
     "scripts": {
@@ -88,5 +92,11 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/SimRen-sro/simren-mcp"
+        }
+    ]
 }

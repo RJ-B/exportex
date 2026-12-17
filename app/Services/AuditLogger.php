@@ -16,6 +16,30 @@ use Throwable;
  */
 class AuditLogger
 {
+    private static int $ticho = 0;
+
+    /**
+     * Co dělá aplikace sama (výchozí nastavení nové firmy, číselníky, ukázková data), do Aktivity nepatří –
+     * zaplavilo by ji „Vytvořeno: …“, které nikdo neudělal. Změny modelů se uvnitř nezapisují (AuditableObserver),
+     * ručně zapsané události (record) ano.
+     */
+    public static function bezZaznamu(callable $co): mixed
+    {
+        self::$ticho++;
+
+        try {
+            return $co();
+        } finally {
+            self::$ticho--;
+        }
+    }
+
+    /** Zapisují se teď změny modelů (mimo bezZaznamu)? */
+    public static function zapisujeZmeny(): bool
+    {
+        return self::$ticho === 0;
+    }
+
     /**
      * Zaznamená libovolnou událost.
      *

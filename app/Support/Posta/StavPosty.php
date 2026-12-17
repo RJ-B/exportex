@@ -7,8 +7,9 @@ use App\Models\MailLog;
 /**
  * Stav pošty aplikace pro portál (simren:zdravi --json → `posta`) a Přehled.
  * Portál otevře incident „Neodchází pošta“, když ok = false:
- *  - aplikace není propojená s Poštou (e-maily neodcházejí) – na produkci s mailerem
- *    `log`/`array` to hláška řekne výslovně (e-maily se jen zapisují do logu),
+ *  - aplikace není propojená s Poštou (e-maily neodcházejí) – na produkci s MAIL_MAILER
+ *    `log`/`array` to hláška řekne výslovně: pojistka (PojistkaProdukce) přepnula na
+ *    Poštu a e-maily bez propojení končí chybou; oprava = propojit a MAIL_MAILER=posta,
  *  - Pošta je nedostupná déle než posta.nedostupna_minut (zprávy čekají ve frontě),
  *  - nedoručených zpráv za 24 hodin je aspoň posta.prah_nedorucenych.
  * `zdroj = posta` říká portálu, že nejde o heslo schránky (starší šablona).
@@ -27,7 +28,7 @@ class StavPosty
         $mailer = self::mailer();
 
         [$ok, $zprava] = match (true) {
-            ! Propojeni::propojeno() && self::jenDoLogu() => [false, __('posta.stav_posty.na_produkci_se_e_maily_jen', ['mailer' => $mailer])],
+            ! Propojeni::propojeno() && PojistkaProdukce::zasahuje() => [false, __('posta.pojistka.zdravi', ['mailer' => PojistkaProdukce::zEnv()])],
             ! Propojeni::propojeno() => [false, __('posta.stav_posty.aplikace_neni_propojena_s_postou_e')],
             $nedostupna => [false, __('posta.stav_posty.posta_neprijima_zpravy_ve_fronte_ceka', ['fronta' => $fronta, 'parse' => now()->parse($nejstarsi)->format(__('formaty.den_mesic_cas')), 'query' => Odchozi::query()->oldest()->value('chyba')])],
             $nedorucene >= $prah => [false, __('posta.stav_posty.nedoruceno_zprav_za_24_hodin_logy', ['nedorucene' => $nedorucene])],
@@ -42,6 +43,9 @@ class StavPosty
             'domena' => null,   // DNS domén řeší Pošta s portálem
             'zdroj' => 'posta',
             'mailer' => $mailer,
+            // MAIL_MAILER z .env – na produkci má být `posta`; `log`/`array` přepíše pojistka.
+            'mailer_env' => PojistkaProdukce::zEnv(),
+            'pojistka' => ! Propojeni::propojeno() && PojistkaProdukce::zasahuje(),
             'fronta' => $fronta,
             'nedorucene_24h' => $nedorucene,
             // Pojistka portálu „Produkce posílá z testovací schránky“ (jen adresy, nikdy heslo).
@@ -70,21 +74,12 @@ class StavPosty
         return filled($uzivatel) ? strtolower(trim((string) $uzivatel)) : null;
     }
 
-    /** Mailer, kterým e-maily skutečně jdou: po propojení vždy Pošta, jinak z .env. */
+    /**
+     * Mailer, kterým e-maily skutečně jdou: po propojení vždy Pošta, na produkci
+     * s log/array taky (pojistka – bez propojení chybou), jinak z .env.
+     */
     public static function mailer(): string
     {
-        return Propojeni::propojeno() ? 'posta' : (string) config('mail.default');
-    }
-
-    /**
-     * Produkce, která e-maily jen zapisuje (mailer log / array) – tváří se, že
-     * odeslala, a nikomu nic nedojde. Lokálně a na testu je to v pořádku.
-     */
-    public static function jenDoLogu(): bool
-    {
-        $mailer = self::mailer();
-
-        return app()->isProduction()
-            && in_array((string) config('mail.mailers.'.$mailer.'.transport', $mailer), ['log', 'array'], true);
+        return Propojeni::propojeno() || PojistkaProdukce::zasahuje() ? 'posta' : (string) config('mail.default');
     }
 }

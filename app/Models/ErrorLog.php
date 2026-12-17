@@ -13,7 +13,7 @@ class ErrorLog extends Model
     protected $fillable = [
         'fingerprint', 'level', 'exception', 'message', 'file', 'line', 'trace',
         'url', 'method', 'user_id', 'ip', 'occurrences', 'first_seen_at', 'last_seen_at',
-        'resolved_at', 'resolved_by', 'resolved_by_name', 'resolution_note',
+        'resolved_at', 'resolved_by', 'resolved_by_name', 'resolution_note', 'kategorie', 'otisk_drive',
     ];
 
     protected function casts(): array

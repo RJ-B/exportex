@@ -70,6 +70,12 @@ return [
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
         ],
 
+        // Pošta (posta.simren.cz) – na produkci vždy MAIL_MAILER=posta, nikdy log/array
+        // (PojistkaProdukce je stejně přepne). Bez propojení na produkci chyba při odeslání.
+        'posta' => [
+            'transport' => 'posta',
+        ],
+
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),

@@ -102,8 +102,8 @@ Pracuj na větvi `posta-prevod`, testy zelené, pak commit. Na serveru se nic ne
    | plánované úlohy | jejich řádky v `routes/console.php` **i v `bootstrap/app.php`** (`->withSchedule`, gymporn-*, pokladna) – Pošta plánuje `posta:fronta` a `posta:obnov-token` v `PostaServiceProvider`. `schedule:run` a ostatní úlohy zůstávají. |
    | testy staré pošty | `tests/Feature/PostaTest.php` (stará verze), `MailRouteCheckTest`, `PostaZEnvTest`, testy `MailRetrier` s `raw_mime`, `Posta::$prihlaseni` v ostatních testech |
    | „pošle znovu sám“ v kódu | komentáře/větve, které spoléhají na `mail:retry-failed` (pokladna `CloseOpenShifts`, `SendMonthlyStats`; trener `Notifier`) – teď to zařídí odchozí fronta ovladače, výjimku při nedostupnosti Pošty ovladač nevyhazuje |
-   | SMTP v `.env` | `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME` – v repu jen `.env.example` (`MAIL_MAILER=log`); na serveru až po převzetí přes portál |
-   | vlastní mailery | `logujici-smtp` a spol. v `config/mail.php` (výchozí `mail.default` zůstane `log` jako záloha bez propojení) |
+   | SMTP v `.env` | `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME` – v repu jen `.env.example` (`MAIL_MAILER=posta`); na serveru až po převzetí přes portál |
+   | vlastní mailery | `logujici-smtp` a spol. v `config/mail.php` (výchozí `mail.default` = `posta`; na produkci nikdy `log`/`array` – `PojistkaProdukce` je přepne a zdraví hlásí) |
    | IMAP kopie do Odeslaných v aplikaci | `OdeslanePosta` / `OdeslanaPosta` (rootklima-nabidky, CRM) – kopii dělá Pošta u schránky |
    | výchozí pošta v `config/nastaveni.php` | `posta.uzivatel`, `posta.host`… |
 
@@ -124,7 +124,7 @@ Pracuj na větvi `posta-prevod`, testy zelené, pak commit. Na serveru se nic ne
       přihlášení, opravit heslo v Poště (Schránky → Ověřit).
    4. **Poslat zkušební e-mail** – po potvrzení Poštou (Logy → E-maily: Odesláno) se stará
       schránka z aplikace sama smaže (heslo z databáze). U `.env` (varianta B) pak přes portál
-      smazat `MAIL_HOST/USERNAME/PASSWORD` (`MAIL_MAILER=log`).
+      smazat `MAIL_HOST/USERNAME/PASSWORD` (`MAIL_MAILER=posta`, nikdy `log`).
    5. V Poště: Domény → detail → Nastavit DNS (zóna u nás) nebo návod pro klienta.
 
    Záloha bez tlačítka: v Poště Aplikace → Přidat ručně (klíč se ukáže jednou), v aplikaci

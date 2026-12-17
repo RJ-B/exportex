@@ -1,6 +1,6 @@
 # Testovací schránka test@simren.cz
 
-Testovací weby (`*.test.simren.cz`, `APP_ENV=staging`) posílají poštu z testovací schránky
+Testovací weby (`*.simrendev.cz`, `APP_ENV=staging`) posílají poštu z testovací schránky
 Sim&Ren a **nic z nich nesmí odejít skutečným lidem**. Produkce se toho nikdy netýká.
 
 ## Kdo co dělá

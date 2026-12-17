@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 /**
  * Co web nabízí vyhledávačům: /robots.txt a /sitemap.xml.
  *
- * Indexuje se jen produkce s webem Online. Testovací web (*.test.simren.cz),
+ * Indexuje se jen produkce s webem Online. Testovací web (*.simrendev.cz),
  * „Připravujeme“ a „Údržba“ mají v robots.txt `Disallow: /`, hlavičku
  * X-Robots-Tag i meta robots noindex (BezpecnostniHlavicky, Seo – obojí podle
  * indexovat()). Mapa webu = úvod, zapnuté sekce z Obsahu webu a právní stránky
@@ -35,7 +35,7 @@ class MapaWebu
             return "User-agent: *\nDisallow: /\n";
         }
 
-        $zakazane = ['/admin', '/nastaveni-hesla', '/oznameni'];
+        $zakazane = ['/admin', '/nastaveni-hesla', '/oznameni', '/prihlaseni-spravce'];
 
         if (config('sablona.doplnky.platby')) {
             $zakazane[] = '/platby/';

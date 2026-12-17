@@ -35,7 +35,7 @@
             </div>
         @elseif ($prevzeti && ! empty($prevzeti['env_zbyva']))
             <div class="posta-stav" style="margin-bottom: 1rem">
-                {{ __('posta.posta.stara_schranka_je_prevzata_do_posty', ['adresa' => $prevzeti['adresa']]) }} <code>.env</code> {{ __('posta.posta.na_serveru_mail_host_mail_username') }} <code>MAIL_MAILER=log</code> {{ __('posta.posta.staci_jako_zaloha') }}
+                {{ __('posta.posta.stara_schranka_je_prevzata_do_posty', ['adresa' => $prevzeti['adresa']]) }} <code>.env</code> {{ __('posta.posta.na_serveru_mail_host_mail_username') }} <code>MAIL_MAILER=posta</code> {{ __('posta.posta.staci_jako_zaloha') }}
             </div>
         @endif
 

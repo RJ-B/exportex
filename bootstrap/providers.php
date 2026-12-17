@@ -1,5 +1,6 @@
 <?php
 
+use App\Aplikace\MobilServiceProvider;
 use App\Fakturace\FakturaceServiceProvider;
 use App\Platby\PlatbyServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -13,5 +14,8 @@ return [
     PlatbyServiceProvider::class,
     // Doplněk Fakturace – bez zapnutého sablona.doplnky.fakturace nic nenačte.
     FakturaceServiceProvider::class,
+    // Doplněk Mobilní aplikace – bez zapnutého sablona.doplnky.mobil nic nenačte.
+    MobilServiceProvider::class,
+    // Doplněk AI asistent (MCP) – bez zapnutého sablona.doplnky.mcp nic nenačte.
     AdminPanelProvider::class,
 ];

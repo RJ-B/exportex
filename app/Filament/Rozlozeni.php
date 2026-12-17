@@ -60,7 +60,11 @@ final class Rozlozeni
                     ->url(fn () => Zabezpeceni::getUrl()),
             ])
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => self::css('css/rozlozeni.css'))
+            // Přechod mezi stránkami bez probliknutí (public/css/prechody.css).
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => self::css('css/prechody.css'))
             ->renderHook(PanelsRenderHook::BODY_END, fn () => self::js('js/rozlozeni.js'))
+            // Boční menu drží polohu odrolování při proklikávání (public/js/menu.js).
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => self::js('js/menu.js'))
             // Texty pro public/js (datum.js, passkeys.js) v jazyce stránky – před skripty.
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('jazyky.texty-js'))
             ->renderHook(PanelsRenderHook::BODY_END, fn () => self::js('js/passkeys.js'))

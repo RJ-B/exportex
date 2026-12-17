@@ -19,6 +19,7 @@ return [
         'udrzba_vypnuta' => 'Údržba vypnuta',
     ],
     'chyby_aplikace' => [
+        'vykon_bez_migrace' => 'Měření výkonu není nainstalované (migrace).',
         'chyba_s_timhle_otiskem_v_aplikaci' => 'Chyba s tímhle otiskem v aplikaci není (smazaná úklidem?).',
         'portal' => 'portál',
     ],
@@ -150,5 +151,8 @@ return [
     ],
     'strukturovana_data' => [
         'ico' => 'IČO',
+    ],
+    'heslo' => [
+        'plati_hodin' => '{1} Odkaz platí :pocet hodinu, platí jen poslední zaslaný.|[2,4] Odkaz platí :pocet hodiny, platí jen poslední zaslaný.|[5,*] Odkaz platí :pocet hodin, platí jen poslední zaslaný.',
     ],
 ];

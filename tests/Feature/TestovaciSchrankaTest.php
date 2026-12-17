@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Symfony\Component\Mailer\Transport\NullTransport;
 use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
@@ -159,6 +160,9 @@ class TestovaciSchrankaTest extends TestCase
     public function test_produkce_nic_nepresmeruje_ani_s_testovacim_odesilatelem(): void
     {
         config(['mail.from.address' => 'test@simren.cz', 'posta.od' => 'test@simren.cz']);
+        // Produkce s opravdovým transportem – log/array by pojistka přepnula na Poštu (PojistkaProdukce).
+        Mail::extend('zachyt', fn () => new NullTransport);
+        config(['mail.mailers.zachyt' => ['transport' => 'zachyt'], 'mail.default' => 'zachyt']);
         $this->prostredi('production');
 
         try {

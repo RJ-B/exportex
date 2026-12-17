@@ -19,6 +19,7 @@ return [
         'udrzba_vypnuta' => 'Maintenance turned off',
     ],
     'chyby_aplikace' => [
+        'vykon_bez_migrace' => 'Performance measurement is not installed (migration).',
         'chyba_s_timhle_otiskem_v_aplikaci' => 'There is no error with this fingerprint in the application (removed by clean-up?).',
         'portal' => 'portal',
     ],
@@ -147,5 +148,8 @@ return [
         'upozornenim_v_mobilni_aplikaci' => 'by mobile app notification',
         'v_centru_oznameni' => 'in the notification centre',
         'souhlasim_se_zasilanim_od_souhlas_muzu' => 'I agree to receive :co from :get :kudy. I can withdraw my consent at any time in the preferences or using the link in every message.',
+    ],
+    'heslo' => [
+        'plati_hodin' => '{1} The link is valid for :pocet hour; only the latest link works.|[2,*] The link is valid for :pocet hours; only the latest link works.',
     ],
 ];

@@ -3,22 +3,29 @@
 namespace App\Providers;
 
 use App\Mail\LoggingMailManager;
+use App\Mcp\Obsah\ObsahWebu;
 use App\Observers\AuditableObserver;
 use App\Services\UdrzbaDoAktivity;
 use App\Support\CasAplikace;
 use App\Support\Posta\Propojeni as Posta;
 use App\Support\Rozvrh;
 use App\Support\SekceWebu;
+use App\Support\Vykon\MereniVykonu;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TimePicker;
 use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Signals;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -81,11 +88,31 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Měření výkonu (MereniVykonu): dotazy počítá jen během měřeného webového požadavku.
+        $this->app->singleton(MereniVykonu::class);
+        DB::listen(fn (QueryExecuted $dotaz) => $this->app->make(MereniVykonu::class)->dotaz($dotaz));
+
+        // AI asistent: nástroje obsahu webu jen s druhy obsahu (config/mcp.php → obsah).
+        config(['mcp.nastroje' => ObsahWebu::sNastroji((array) config('mcp.nastroje', []))]);
+
         // ->rozlozit() u plánovaných úloh: posun aplikace v hodině (portál, jinak z adresy webu).
         Rozvrh::zapni();
 
         // Pravidlo času: čas zvenku (API, webhooky, shim) se ukládá v pásmu aplikace, ne v UTC.
         CasAplikace::zapni();
+
+        // E-mail s odkazem na nastavení hesla (Filament i Laravel): česky a platnost v hodinách
+        // (config auth.passwords.users.expire), ne „1440 minut“.
+        ResetPassword::toMailUsing(function ($uzivatel, string $token) {
+            $hodin = intdiv((int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire'), 60);
+
+            return (new MailMessage)
+                ->subject(__('Reset your password'))
+                ->line(__('You are receiving this email because we received a password reset request for your account.'))
+                ->action(__('Reset Password'), Filament::getResetPasswordUrl($token, $uzivatel))
+                ->line(trans_choice('obecne.heslo.plati_hodin', $hodin, ['pocet' => $hodin]))
+                ->line(__('If you did not request a password reset, no further action is required.'));
+        });
 
         self::https();
 

@@ -1,0 +1,16 @@
+/*
+ * Číselná pole bez šipek nahoru/dolů (spinneru) – na webu, v administraci
+ * i ve vlastních Blade/Livewire formulářích. Pole zůstává type="number"
+ * (validace, numerická klávesnice na mobilu), mění se jen vzhled.
+ * Do každé HTML stránky ho vkládá middleware CiselnaPole, kolečko myši hlídá public/js/cisla.js.
+ */
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type=number] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}

@@ -29,6 +29,14 @@ class SekceWebu
         return rescue(fn () => self::cti($klic), null, false) !== '0';
     }
 
+    /** Jde sekci vypnout? Jádro webu (vypnoutJde() = false) ani neznámá sekce ne. */
+    public static function vypnoutJde(string $klic): bool
+    {
+        $trida = self::tridy()[$klic] ?? null;
+
+        return $trida !== null && $trida::vypnoutJde();
+    }
+
     public static function nastav(string $klic, bool $zapnuto): void
     {
         self::zapis($klic, $zapnuto ? '1' : '0');

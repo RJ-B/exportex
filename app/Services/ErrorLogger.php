@@ -63,11 +63,18 @@ class ErrorLogger
      *
      * `$context` se přilepí k hlášce, aby šlo dohledat, čeho se to týkalo
      * (např. order_id) — na otisk to nemá vliv, čísla se normalizují.
+     *
+     * `$kategorie` = co chyba ohrožuje; `platby` se v portálu hlásí hned jako
+     * kritická. Chyby z app/Platby, app/Saas/Karta, ChybaBrany a s kontextem
+     * `platba` se jako platby poznají samy.
      */
-    public function capture(Throwable $e, array $context = []): void
+    public function capture(Throwable $e, array $context = [], ?string $kategorie = null): void
     {
-        $this->report($e, $context);
+        $this->report($e, $kategorie !== null ? [...$context, 'kategorie' => $kategorie] : $context);
     }
+
+    /** Kategorie, kterou portál bere jako „hlásit hned, kriticky“. */
+    public const PLATBY = 'platby';
 
     public function report(Throwable $e, array $context = []): void
     {
@@ -79,6 +86,8 @@ class ErrorLogger
             $fingerprint = $this->fingerprint($e);
             $now = now();
             $message = $e->getMessage();
+            $kategorie = $this->kategorie($e, $context);
+            unset($context['kategorie']);
             $context = [...$this->livewireContext(), ...$context];
 
             if ($context) {
@@ -97,7 +106,8 @@ class ErrorLogger
             $log = ErrorLog::firstOrCreate(
                 ['fingerprint' => $fingerprint],
                 [
-                    'level' => 'error',
+                    'level' => $kategorie === self::PLATBY ? 'critical' : 'error',
+                    ...$this->sKategorii($kategorie),
                     'exception' => mb_substr(get_class($e), 0, 255),
                     'message' => mb_substr($message, 0, 2000),
                     'file' => mb_substr($e->getFile(), 0, 255),
@@ -117,6 +127,9 @@ class ErrorLogger
                 // se u druhého výskytu může lišit od prvního — a právě ten
                 // poslední člověk hledá, když se dívá do Logů.
                 'message' => mb_substr($message, 0, 2000),
+                // Otisk je bez řádku – místo posledního výskytu (po nasazení se posouvá).
+                'line' => $e->getLine(),
+                ...($kategorie !== null ? $this->sKategorii($kategorie) : []),
                 'url' => mb_substr((string) $this->url(), 0, 255) ?: null,
                 'method' => $this->console() ? 'CLI' : request()?->method(),
                 'user_id' => auth()->id(),
@@ -151,6 +164,48 @@ class ErrorLogger
         return $sloupce ? ['resolved_by_name' => null, 'resolution_note' => null] : [];
     }
 
+    /**
+     * Kategorie chyby pro portál (`simren:chyby` → `kategorie`). Sloupec přidala
+     * migrace chyby_kategorie_a_vykon – bez ní se kategorie jen nezapíše.
+     *
+     * @return array<string, string|null>
+     */
+    private function sKategorii(?string $kategorie): array
+    {
+        static $sloupec = null;
+        $sloupec ??= Schema::hasColumn('error_logs', 'kategorie');
+
+        return $sloupec ? ['kategorie' => $kategorie] : [];
+    }
+
+    /**
+     * Platby se poznají podle kódu, kterým chyba prošla (app/Platby, app/Saas/Karta),
+     * podle ChybaBrany a podle kontextu `platba` – i když vznikla jinde (e-mail
+     * zákazníkovi, doklad), pořád jde o peníze.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function kategorie(Throwable $e, array $context): ?string
+    {
+        if (filled($context['kategorie'] ?? null)) {
+            return mb_substr((string) $context['kategorie'], 0, 32);
+        }
+
+        if (array_key_exists('platba', $context) || is_a($e, 'App\\Platby\\ChybaBrany')) {
+            return self::PLATBY;
+        }
+
+        $soubory = [$e->getFile(), ...array_column(array_slice($e->getTrace(), 0, 30), 'file')];
+
+        foreach ($soubory as $soubor) {
+            if (preg_match('#/app/(Platby|Saas/Karta)/#', str_replace('\\', '/', (string) $soubor))) {
+                return self::PLATBY;
+            }
+        }
+
+        return null;
+    }
+
     private function shouldIgnore(Throwable $e): bool
     {
         foreach (self::IGNORED as $class) {
@@ -173,6 +228,10 @@ class ErrorLogger
      * první rozsekalo UUID po číslicích dřív, než se UUID větev vůbec zkusila:
      * tři výskyty téže chyby s různým UUID daly tři různé otisky, agregace nefungovala
      * a alarm chodil za každý výskyt. UUID i e-mail proto musí být PŘED `\d+`.
+     *
+     * BEZ ČÍSLA ŘÁDKU (šablona 1.2.0): každé nasazení, které v souboru posune řádky,
+     * by jinak z jedné chyby udělalo novou (nový incident v portálu, vynulovaný počet).
+     * Třída, soubor a hláška stačí; původní otisk si řádek drží v `otisk_drive`.
      */
     private function fingerprint(Throwable $e): string
     {
@@ -189,7 +248,6 @@ class ErrorLogger
         return hash('sha256', implode('|', [
             get_class($e),
             $e->getFile(),
-            $e->getLine(),
             mb_substr($normalized, 0, 200),
         ]));
     }
