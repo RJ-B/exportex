@@ -62,7 +62,7 @@ return [
         'az_ho_posta_potvrdi_jako_odeslany' => '– once Pošta confirms it as sent, the old mailbox (including the password) is deleted from the application automatically.',
         'stara_schranka_je_prevzata_do_posty' => 'The old mailbox :adresa has been taken over by Pošta. What remains is to delete SMTP from',
         'na_serveru_mail_host_mail_username' => 'on the server (MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD…) – via the portal,',
-        'staci_jako_zaloha' => 'is enough as a backup.',
+        'staci_jako_zaloha' => 'is enough (never log in production).',
         'propojeni' => 'Connection',
         'klic_zadany_rucne' => ' (key entered manually)',
         'aplikace_v_poste' => 'Application in Pošta',
@@ -129,7 +129,6 @@ return [
 this is a test e-mail from the mailbox :adresa. If you are reading it, sending works.',
     ],
     'stav_posty' => [
-        'na_produkci_se_e_maily_jen' => 'In production, e-mails are only written to the log (mailer “:mailer”) – nothing is sent. Connect the application to Pošta (Administration → Pošta → Connect to Pošta).',
         'aplikace_neni_propojena_s_postou_e' => 'The application is not connected to Pošta – e-mails are not being sent (Administration → Pošta → Connect to Pošta).',
         'posta_neprijima_zpravy_ve_fronte_ceka' => 'Pošta is not accepting messages – :fronta waiting in the queue since :parse (:query).',
         'nedoruceno_zprav_za_24_hodin_logy' => ':nedorucene messages undelivered in 24 hours (Logs → E-mails).',
@@ -150,5 +149,9 @@ this is a test e-mail from the mailbox :adresa. If you are reading it, sending w
         'syrovou_zpravu_nejde_presmerovat' => 'Test site: a message without headers cannot be redirected to the test mailbox, so it was not sent.',
         'produkce_posila_z_testovaci' => 'Production sends from the test mailbox :adresa – change the sender in Pošta (or MAIL_FROM_ADDRESS / POSTA_OD in .env).',
         'odesilatel_neni_testovaci' => 'sender is not the test mailbox',
+    ],
+    'pojistka' => [
+        'zdravi' => 'The application is not connected to Pošta and .env has MAIL_MAILER=:mailer – in production, e-mails would only be written to the log. The safeguard switched sending to Pošta, so e-mails now fail. Connect the application to Pošta (Administration → Pošta → Connect to Pošta) and set MAIL_MAILER=posta in .env.',
+        'neodeslano_neni_propojena' => 'Not sent: the application is not connected to Pošta (Administration → Pošta → Connect to Pošta). In production, e-mails are never only written to the log.',
     ],
 ];

@@ -54,6 +54,9 @@ class SeoMereni extends Page
 
     public ?array $data = [];
 
+    /** Id kategorie Google – i s předponou gcid: nebo categories/gcid: (NastaveniSeo::kategorieGoogle). */
+    private const KATEGORIE_GOOGLE = '/^\s*((categories\/)?gcid:)?[a-zA-Z0-9_]+\s*$/';
+
     /** Vypnutá = na webu se nespustí žádné měření ani cookie lišta (SEO popis platí dál). */
     public static function klicSekce(): ?string
     {
@@ -77,6 +80,9 @@ class SeoMereni extends Page
         $hodnoty['oteviraci_doba'] = $seo['oteviraci_doba'];
         $hodnoty['geo_sirka'] = $seo['geo_sirka'];
         $hodnoty['geo_delka'] = $seo['geo_delka'];
+        $hodnoty['kategorie_google_hlavni'] = $seo['kategorie_google'][0] ?? null;
+        $hodnoty['kategorie_google_dalsi'] = array_slice($seo['kategorie_google'], 1);
+        $hodnoty['oblast'] = $seo['oblast'];
         $hodnoty['stranky'] = collect(NastaveniSeo::stranky())
             ->map(fn ($stranka, string $klic) => NastaveniSeo::stranka($klic))
             ->all();
@@ -140,6 +146,37 @@ class SeoMereni extends Page
                             ->helperText(__('seo.seo_mereni.nepovinne_z_mapy_cz_nebo_google')),
                         TextInput::make('geo_delka')->label(__('seo.seo_mereni.zemepisna_delka'))->placeholder('14.4212535')->numeric()->minValue(-180)->maxValue(180)
                             ->visible(fn ($get) => $get('subjekt') === NastaveniSeo::SUBJEKT_MISTNI_FIRMA),
+                        TextInput::make('kategorie_google_hlavni')->label(__('seo.seo_mereni.hlavni_kategorie_google'))->placeholder('gym')
+                            ->regex(self::KATEGORIE_GOOGLE)->validationMessages(['regex' => __('seo.seo_mereni.kategorie_google_neplatna')])
+                            ->hint(self::odkazNaKategorie())
+                            ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: __('seo.seo_mereni.kategorie_google_vysvetlivka'))
+                            ->visible(fn ($get) => $get('subjekt') === NastaveniSeo::SUBJEKT_MISTNI_FIRMA),
+                        Repeater::make('kategorie_google_dalsi')->label(__('seo.seo_mereni.dalsi_kategorie_google'))
+                            ->simple(TextInput::make('id')->placeholder('fitness_center')->required()
+                                ->regex(self::KATEGORIE_GOOGLE)->validationMessages(['regex' => __('seo.seo_mereni.kategorie_google_neplatna')]))
+                            ->reorderable()->reorderableWithDragAndDrop()->reorderableWithButtons(false)
+                            ->addActionLabel(__('seo.seo_mereni.pridat_kategorii'))
+                            ->defaultItems(0)
+                            ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: __('seo.seo_mereni.dalsi_kategorie_google_vysvetlivka'))
+                            ->visible(fn ($get) => $get('subjekt') === NastaveniSeo::SUBJEKT_MISTNI_FIRMA),
+                        Repeater::make('oblast')->label(__('seo.seo_mereni.oblast'))
+                            ->visible(fn ($get) => $get('subjekt') === NastaveniSeo::SUBJEKT_MISTNI_FIRMA)
+                            ->table([
+                                TableColumn::make(__('seo.seo_mereni.nazev_mista')),
+                                TableColumn::make(__('seo.seo_mereni.place_id')),
+                                TableColumn::make(__('seo.seo_mereni.obec'))->width('6rem'),
+                            ])
+                            ->schema([
+                                TextInput::make('nazev')->hiddenLabel()->placeholder(__('seo.seo_mereni.napr_praha'))->required()->maxLength(120),
+                                TextInput::make('place_id')->hiddenLabel()->placeholder('ChIJ…')
+                                    ->regex(NastaveniSeo::PLACE_ID)->validationMessages(['regex' => __('seo.seo_mereni.place_id_neplatne')]),
+                                Toggle::make('obec')->hiddenLabel()->default(true),
+                            ])
+                            ->reorderable()->reorderableWithDragAndDrop()->reorderableWithButtons(false)
+                            ->addActionLabel(__('seo.seo_mereni.pridat_misto'))
+                            ->defaultItems(0)
+                            ->columnSpanFull()
+                            ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: __('seo.seo_mereni.oblast_vysvetlivka')),
                     ]),
                 Section::make(__('seo.seo_mereni.stranky_webu'))
                     ->description(__('seo.seo_mereni.vlastni_titulek_popis_a_obrazek_pro'))
@@ -173,6 +210,13 @@ class SeoMereni extends Page
             ]);
     }
 
+    /** Odkaz u hlavní kategorie: seznam kategorií Google Business Profile (id = categories/gcid:…). */
+    private static function odkazNaKategorie(): HtmlString
+    {
+        return new HtmlString('<a href="https://developers.google.com/my-business/reference/businessinformation/rest/v1/categories/list" target="_blank" rel="noopener" style="text-decoration: underline;">'
+            .e(__('seo.seo_mereni.kde_najit_id')).'</a>');
+    }
+
     public function uloz(): void
     {
         $data = $this->form->getState();
@@ -181,10 +225,15 @@ class SeoMereni extends Page
         // Skrytá pole (místní firma u organizace) ve stavu formuláře nejsou – uložené hodnoty zůstanou.
         $seo = ['obrazek' => $data['seo_obrazek'] ?? null];
 
-        foreach (['subjekt', 'kategorie', 'oteviraci_doba', 'geo_sirka', 'geo_delka', 'stranky'] as $pole) {
+        foreach (['subjekt', 'kategorie', 'oteviraci_doba', 'geo_sirka', 'geo_delka', 'oblast', 'stranky'] as $pole) {
             if (array_key_exists($pole, $data)) {
                 $seo[$pole] = $data[$pole];
             }
+        }
+
+        // Hlavní a další kategorie Google = jeden seznam, první je hlavní (pořadí z drag-and-drop).
+        if (array_key_exists('kategorie_google_hlavni', $data)) {
+            $seo['kategorie_google'] = [$data['kategorie_google_hlavni'], ...array_values((array) ($data['kategorie_google_dalsi'] ?? []))];
         }
 
         NastaveniSeo::uloz($seo);

@@ -16,7 +16,7 @@ class CestinaTest extends TestCase
         $this->assertSame('Pole jméno musí být vyplněno.', $chyby->first('jmeno'));
         $this->assertSame('E-mail není platný formát.', $chyby->first('email'));
         $this->assertSame('Tyto přihlašovací údaje neodpovídají žádnému záznamu.', __('auth.failed'));
-        $this->assertSame('Klíč pro obnovu hesla je nesprávný.', __('passwords.token'));
+        $this->assertStringStartsWith('Odkaz na nastavení hesla už neplatí', __('passwords.token'));
     }
 
     public function test_shrnuti_vice_chyb_je_cesky(): void

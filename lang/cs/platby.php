@@ -204,6 +204,7 @@ return [
         'simulace' => 'Simulace',
     ],
     'platby' => [
+        'platby_visi' => 'Platby visí: :pocet plateb čeká na bránu déle, než se ověřují – stav zjistit u brány a vyřešit v administraci',
         'platba_zalozena' => 'Platba založena – :nazev (:rezim):match',
         'platba_zalozena_2' => 'Platba :oznaceni založena – :castka_kc (:nazev, :rezim)',
         'platbu_se_nepodarilo_zalozit' => 'Platbu se nepodařilo založit.',

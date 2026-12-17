@@ -197,7 +197,7 @@ class UzivatelResource extends Resource
     }
 
     /**
-     * Odkaz na nastavení hesla do administrace (platí hodinu). Stejná cesta
+     * Odkaz na nastavení hesla do administrace (platí 24 hodin, config auth.passwords.users.expire). Stejná cesta
      * jako „Zapomenuté heslo“ na přihlášení – jen ho pošle správce.
      */
     public static function posliOdkaz(User $user): void

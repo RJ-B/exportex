@@ -147,25 +147,28 @@ class Propojeni
 
     /**
      * Přepne odesílání na Poštu – volá se při vytvoření správce pošty
-     * (AppServiceProvider). Bez propojení platí .env (lokálně MAIL_MAILER=log).
+     * (AppServiceProvider). Bez propojení platí .env (lokálně MAIL_MAILER=log),
+     * jen produkce nikdy nezůstane u log/array (PojistkaProdukce).
      */
     public static function pouzij(): void
     {
         try {
-            if (! self::propojeno()) {
-                return;
-            }
+            $propojeno = self::propojeno();
         } catch (Throwable) {
-            return;   // bez databáze (instalace, první migrace) platí .env
+            $propojeno = false;   // bez databáze (instalace, první migrace) platí .env
         }
 
-        $od = self::odesilatel();
+        if ($propojeno) {
+            $od = self::odesilatel();
 
-        config([
-            'mail.default' => 'posta',
-            'mail.mailers.posta' => ['transport' => 'posta'],
-            'mail.from' => ['address' => $od['adresa'] ?? config('mail.from.address'), 'name' => $od['jmeno'] ?? config('mail.from.name')],
-        ]);
+            config([
+                'mail.default' => 'posta',
+                'mail.mailers.posta' => ['transport' => 'posta'],
+                'mail.from' => ['address' => $od['adresa'] ?? config('mail.from.address'), 'name' => $od['jmeno'] ?? config('mail.from.name')],
+            ]);
+        }
+
+        PojistkaProdukce::uplatni();
     }
 
     /**

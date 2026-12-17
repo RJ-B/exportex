@@ -50,12 +50,10 @@ class PodvrzenyLivewireTest extends TestCase
 
     public function test_zamek_mimo_livewire_a_chyba_komponenty_se_hlasi_dal(): void
     {
-        $this->post('/formular')->assertStatus(419); // Livewire sám vrací 419, ale zapíše se
-        $this->post('/livewire-test3/update')->assertStatus(500); // běžná chyba v komponentě
+        // Livewire ≥ 4.4.13 zamčenou vlastnost hlásí sám (report() na výjimce) – do Chyb se už nezapíše, jen 419.
+        $this->post('/formular')->assertStatus(419);
+        $this->post('/livewire-test3/update')->assertStatus(500); // běžná chyba v komponentě se hlásí dál
 
-        $this->assertEqualsCanonicalizing(
-            [CannotUpdateLockedPropertyException::class, \RuntimeException::class],
-            ErrorLog::pluck('exception')->all(),
-        );
+        $this->assertSame([\RuntimeException::class], ErrorLog::pluck('exception')->all());
     }
 }

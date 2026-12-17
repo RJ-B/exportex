@@ -11,10 +11,11 @@
 
 verze: 1
 sablona: SimRen-sro/simren-laravel-starter
-sablona_verze: d7b36b65b4f9b039e90381ab5e4aff6f5079cfc5     # + logo a ikona jedno pro web i administraci (31. 10.); jazyky šablony jen cs, obsah webu CZ/EN vlastní; logo pevně ve vzhledu (sablona.vzhled)
+sablona_verze: ce4b37d7f6aaf663bffa54647a31b594d021083e   # v1.2.1
 typ: laravel
 php: "8.5"                 # 8.5 | 8.4
 databaze: mariadb          # mariadb | sqlite | zadna
+verejny: true              # veřejný web – portál ho přihlásí do vyhledávačů (Spuštění a viditelnost)
 
 # Kroky po stažení nové verze, v tomto pořadí.
 # Povolené: composer migrate cache storage-link queue-restart

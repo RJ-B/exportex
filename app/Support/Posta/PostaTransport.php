@@ -41,6 +41,12 @@ class PostaTransport extends AbstractTransport
             throw new TransportException(__('posta.posta_transport.syrovou_zpravu_rawmessage_pres_postu'));
         }
 
+        // Produkce bez propojení (sem ji dostane PojistkaProdukce nebo MAIL_MAILER=posta):
+        // chyba hned, ne „ve frontě“ – zpráva by čekala na propojení, o kterém nikdo neví.
+        if (app()->isProduction() && ! Propojeni::propojeno()) {
+            throw new TransportException(__('posta.pojistka.neodeslano_neni_propojena'));
+        }
+
         $email = $puvodni instanceof Email ? $puvodni : MessageConverter::toEmail($puvodni);
         $zprava = Zprava::zEmailu($email, $message->getEnvelope());
         $klic = (string) Str::uuid();

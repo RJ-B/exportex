@@ -96,7 +96,8 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
-            'expire' => 60,
+            // Odkaz na nastavení hesla platí 24 hodin (správce ho posílá lidem, kteří ho neotevřou hned).
+            'expire' => 1440,
             'throttle' => 60,
         ],
     ],

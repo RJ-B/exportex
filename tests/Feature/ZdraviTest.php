@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\StavWebu;
 use App\Models\ErrorLog;
+use App\Models\MailLog;
 use App\Models\Nastaveni;
 use App\Support\Zdravi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -170,5 +171,21 @@ class ZdraviTest extends TestCase
     {
         // Web platby nepoužívá – portál nic nehlásí.
         $this->assertSame(['verze' => 1, 'zapnuto' => false], Zdravi::diagnostika()['platby']);
+    }
+
+    public function test_selhane_maily_a_ulohy_za_24_h_bez_adres(): void
+    {
+        MailLog::create(['to_email' => 'stary@example.cz', 'status' => 'failed', 'error' => 'Timeout'])
+            ->forceFill(['failed_at' => now()->subDays(3)])->save();
+        MailLog::create(['to_email' => 'klient@example.cz', 'status' => 'failed', 'error' => '550 <klient@example.cz> mailbox unavailable'])
+            ->forceFill(['failed_at' => now()->subHour()])->save();
+        MailLog::create(['to_email' => 'ok@example.cz', 'status' => 'sent']);
+
+        $d = Zdravi::diagnostika();
+
+        $this->assertSame(1, $d['maily']['selhane_24h']);
+        $this->assertSame('550 <…> mailbox unavailable', $d['maily']['chyba']);
+        $this->assertStringNotContainsString('@', json_encode($d['maily']));
+        $this->assertArrayHasKey('selhane_24h', $d['fronta']);
     }
 }

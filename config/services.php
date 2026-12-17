@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    // Přihlášení Googlem a Applem v mobilní aplikaci (doplněk Mobilní aplikace, App\Aplikace\SocialniPrihlaseni):
+    // client ID aplikace čárkou – zapisuje portál (GOOGLE_CLIENT_IDS, APPLE_CLIENT_IDS), ručně do .env nepatří.
+    'google' => [
+        'client_ids' => env('GOOGLE_CLIENT_IDS', ''),
+    ],
+    'apple' => [
+        'client_ids' => env('APPLE_CLIENT_IDS', ''),
+    ],
 ];

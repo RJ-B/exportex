@@ -37,6 +37,8 @@ class SeoTest extends TestCase
         Seo::zapomenRozmery();
         // Exportex: testy šablony počítají s prázdným projektem (bez výchozích údajů a titulku úvodu).
         config(['nastaveni.vychozi' => []]);
+        // Exportex má v základu strukturovaných dat vlastní obslužnou oblast (config/web.php) – test hlídá oblast z administrace.
+        config(['web.jsonld.oblast' => []]);
     }
 
     private function produkce(): void
@@ -215,6 +217,51 @@ class SeoTest extends TestCase
         $this->assertCount(2, $firma['openingHoursSpecification']);
         $this->assertSame(['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => ['Saturday'], 'opens' => '07:00', 'closes' => '12:00'], $firma['openingHoursSpecification'][1]);
         $this->assertSame(['@type' => 'GeoCoordinates', 'latitude' => 50.0755, 'longitude' => 14.4378], $firma['geo']);
+        $this->assertArrayNotHasKey('additionalType', $firma, 'Bez kategorií Google se additionalType nevypíše.');
+        $this->assertArrayNotHasKey('areaServed', $firma, 'Bez obslužné oblasti se areaServed nevypíše.');
+    }
+
+    public function test_mistni_firma_s_kategoriemi_google_a_obsluznou_oblasti(): void
+    {
+        $this->produkce();
+        $this->firma();
+        NastaveniSeo::uloz([
+            'subjekt' => NastaveniSeo::SUBJEKT_MISTNI_FIRMA,
+            'kategorie' => 'HealthClub',
+            'kategorie_google' => ['categories/gcid:gym', 'gcid:fitness_center', ' Yoga_Studio ', 'není kategorie', 'gym', ''],
+            'oblast' => [
+                ['nazev' => 'Praha', 'place_id' => 'ChIJi3lwCZyTC0cRkEAWZg-vAAQ', 'obec' => true],
+                ['nazev' => 'Středočeský kraj', 'place_id' => 'nesmysl', 'obec' => false],
+                ['nazev' => ' ', 'place_id' => 'ChIJi3lwCZyTC0cRkEAWZg-vAAQ'],   // bez názvu se neuloží
+            ],
+        ]);
+
+        $firma = $this->uzel($this->jsonLd($this->get('https://firma.cz/')->getContent()), 'HealthClub');
+
+        $this->assertSame(['gcid:gym', 'gcid:fitness_center', 'gcid:yoga_studio'], $firma['additionalType'], 'První = hlavní kategorie, pořadí zůstane.');
+        $this->assertSame([
+            ['@type' => 'City', 'name' => 'Praha', 'identifier' => 'ChIJi3lwCZyTC0cRkEAWZg-vAAQ'],
+            ['@type' => 'Place', 'name' => 'Středočeský kraj'],
+        ], $firma['areaServed']);
+
+        // Organizace kategorie Google ani oblast nevede (jen místní firma).
+        NastaveniSeo::uloz(['subjekt' => NastaveniSeo::SUBJEKT_ORGANIZACE]);
+        $organizace = $this->uzel($this->jsonLd($this->get('https://firma.cz/')->getContent()), 'Organization');
+
+        $this->assertArrayNotHasKey('additionalType', $organizace);
+        $this->assertArrayNotHasKey('areaServed', $organizace);
+    }
+
+    public function test_kategorie_google_se_normalizuje_na_gcid(): void
+    {
+        $this->assertSame('gcid:gym', NastaveniSeo::kategorieGoogle('gym'));
+        $this->assertSame('gcid:gym', NastaveniSeo::kategorieGoogle('gcid:gym'));
+        $this->assertSame('gcid:gym', NastaveniSeo::kategorieGoogle('categories/gcid:gym'));
+        $this->assertSame('gcid:air_conditioning_contractor', NastaveniSeo::kategorieGoogle(' Air_Conditioning_Contractor '));
+        $this->assertNull(NastaveniSeo::kategorieGoogle(''));
+        $this->assertNull(NastaveniSeo::kategorieGoogle(null));
+        $this->assertNull(NastaveniSeo::kategorieGoogle('fitness centrum'));
+        $this->assertNull(NastaveniSeo::kategorieGoogle('gcid:'));
     }
 
     public function test_mistni_firma_bez_adresy_zustane_organizaci(): void
@@ -378,6 +425,35 @@ class SeoTest extends TestCase
         $this->assertNull(Nastaveni::hodnota('seo.geo_sirka'));
     }
 
+    public function test_administrace_seo_ulozi_kategorie_google_a_oblast(): void
+    {
+        $admin = tap(User::factory()->create(), fn ($u) => $u->forceFill(['role' => 'admin'])->save());
+        NastaveniSeo::uloz(['subjekt' => NastaveniSeo::SUBJEKT_MISTNI_FIRMA, 'kategorie_google' => ['gcid:gym', 'gcid:sauna'], 'oblast' => [['nazev' => 'Brno']]]);
+
+        Livewire::actingAs($admin)->test(SeoMereni::class)
+            ->assertSuccessful()
+            ->assertSet('data.kategorie_google_hlavni', 'gcid:gym')
+            ->assertSet('data.kategorie_google_dalsi', fn ($dalsi) => array_column(array_values($dalsi), 'id') === ['gcid:sauna'])
+            ->assertSee('Hlavní kategorie Google')
+            ->assertSee('Obslužná oblast')
+            ->set('data.kategorie_google_hlavni', 'fitness centrum')
+            ->set('data.kategorie_google_dalsi', ['a' => ['id' => 'gym']])
+            ->set('data.oblast', [['nazev' => 'Praha', 'place_id' => 'XYZ', 'obec' => true]])
+            ->call('uloz')
+            ->assertHasErrors(['data.kategorie_google_hlavni', 'data.oblast.0.place_id'])
+            ->set('data.kategorie_google_hlavni', 'categories/gcid:fitness_center')
+            ->set('data.kategorie_google_dalsi', ['b' => ['id' => 'gcid:yoga_studio'], 'a' => ['id' => 'gym']])
+            ->set('data.oblast', [['nazev' => 'Praha', 'place_id' => 'ChIJi3lwCZyTC0cRkEAWZg-vAAQ', 'obec' => true], ['nazev' => 'Okres Kladno', 'place_id' => '', 'obec' => false]])
+            ->call('uloz')
+            ->assertHasNoErrors();
+
+        $this->assertSame(['gcid:fitness_center', 'gcid:yoga_studio', 'gcid:gym'], NastaveniSeo::get('kategorie_google'));
+        $this->assertSame([
+            ['nazev' => 'Praha', 'place_id' => 'ChIJi3lwCZyTC0cRkEAWZg-vAAQ', 'obec' => true],
+            ['nazev' => 'Okres Kladno', 'obec' => false],
+        ], NastaveniSeo::get('oblast'));
+    }
+
     public function test_vlastni_nazev_a_provozovatel_stranky(): void
     {
         $this->produkce();
@@ -395,5 +471,17 @@ class SeoTest extends TestCase
         $bez = collect(Seo::uvod()->subjekt(false)->strukturovanaData());
         $this->assertNull($bez->firstWhere('@type', 'Organization'));
         $this->assertArrayNotHasKey('publisher', $bez->firstWhere('@type', 'WebSite'));
+    }
+
+    public function test_stranka_za_prihlasenim_ma_noindex_a_verejna_ne(): void
+    {
+        $this->produkce();
+        \Illuminate\Support\Facades\Route::middleware(['web', 'auth'])->get('/muj-ucet-test', fn () => 'účet');
+        \Illuminate\Support\Facades\Route::middleware('web')->get('/verejna-test', fn () => 'veřejné');
+
+        $this->actingAs(User::factory()->create())->get('/muj-ucet-test')
+            ->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->get('/verejna-test')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+        $this->get('/robots.txt')->assertSee('Disallow: /prihlaseni-spravce');
     }
 }

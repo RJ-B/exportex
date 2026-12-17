@@ -7,7 +7,9 @@ use App\Models\ErrorLog;
 use App\Models\MailLog;
 use App\Models\Nastaveni;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Úklid všech tří logů – audit, maily, chyby.
@@ -46,6 +48,14 @@ class PruneLogs extends Command
             'maily' => [MailLog::where('created_at', '<', $cutoff), $days],
             'chyby' => [ErrorLog::where('last_seen_at', '<', $cutoff), $days],
         ];
+
+        // Měření výkonu (MereniVykonu) – denní souhrny a dotazy drží portálu trend.
+        $vykonDni = (int) config('vykon.drzet_dni', 90);
+
+        if (Schema::hasTable('vykon_tras')) {
+            $targets['vykon'] = [DB::table('vykon_tras')->where('den', '<', now()->subDays($vykonDni)->toDateString()), $vykonDni];
+            $targets['vykon_dotazy'] = [DB::table('vykon_dotazy')->where('naposledy', '<', now()->subDays($vykonDni)), $vykonDni];
+        }
 
         $summary = [];
 

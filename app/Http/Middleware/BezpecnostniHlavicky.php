@@ -39,7 +39,9 @@ class BezpecnostniHlavicky
         $h->set('X-Frame-Options', $administrace ? 'SAMEORIGIN' : 'DENY', false);
         $h->set('X-Content-Type-Options', 'nosniff', false);
         $h->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
-        $h->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()', false);
+        // Kameru vlastní stránky smí (čtení QR – odbavení, docházka); `camera=()` by ji
+        // zakázalo i nám a Chrome by hlásil zamítnutí, aniž by se zeptal.
+        $h->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=()', false);
 
         if (! $administrace) {
             $mereni = rescue(fn () => NastaveniWebu::meri(), false, false);
@@ -61,11 +63,14 @@ class BezpecnostniHlavicky
             ])), false);
         }
 
-        // Testovací web (*.test.simren.cz) do vyhledávačů nepatří – klientský web by
+        // Testovací web (*.simrendev.cz) do vyhledávačů nepatří – klientský web by
         // tam byl dvakrát; stejně tak web ve stavu Připravujeme a Údržba. Jedno
         // pravidlo pro hlavičku, meta robots (Seo) i robots.txt: MapaWebu::indexovat().
         // Administrace, nastavení hesla a platby nikde.
-        if (! MapaWebu::indexovat() || $request->is('admin', 'admin/*', 'nastaveni-hesla*', 'prihlaseni-spravce*', 'oznameni*', 'platby/*')) {
+        // Cokoli za přihlášením (middleware auth) taky – i stránky, které si přidá projekt.
+        $zaPrihlasenim = collect($request->route()?->gatherMiddleware() ?? [])
+            ->contains(fn ($m) => is_string($m) && ($m === 'auth' || str_starts_with($m, 'auth:')));
+        if (! MapaWebu::indexovat() || $zaPrihlasenim || $request->is('admin', 'admin/*', 'nastaveni-hesla*', 'prihlaseni-spravce*', 'oznameni*', 'platby/*')) {
             $h->set('X-Robots-Tag', 'noindex, nofollow', false);
         }
 

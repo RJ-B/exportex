@@ -76,6 +76,15 @@ final class StrukturovanaData
             if (is_numeric($seo['geo_sirka'] ?? null) && is_numeric($seo['geo_delka'] ?? null)) {
                 $uzel['geo'] = ['@type' => 'GeoCoordinates', 'latitude' => (float) $seo['geo_sirka'], 'longitude' => (float) $seo['geo_delka']];
             }
+
+            // Kategorie Google firemního profilu (první = hlavní) a obslužná oblast – portál Sim&Ren
+            // podle nich slaďuje profil (README portálu → Google firemní profily).
+            $uzel['additionalType'] = array_values((array) $seo['kategorie_google']) ?: null;
+            $uzel['areaServed'] = array_map(fn (array $m) => self::bezPrazdnych([
+                '@type' => ($m['obec'] ?? true) ? 'City' : 'Place',
+                'name' => $m['nazev'],
+                'identifier' => $m['place_id'] ?? null,
+            ]), array_values((array) $seo['oblast'])) ?: null;
         }
 
         return self::bezPrazdnych($uzel);

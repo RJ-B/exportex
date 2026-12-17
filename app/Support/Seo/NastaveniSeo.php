@@ -94,10 +94,16 @@ class NastaveniSeo
         ];
     }
 
-    /** Pole v Nastaveni (seo.<pole>); JSON jsou otevírací doba a stránky. */
-    public const POLE = ['obrazek', 'subjekt', 'kategorie', 'oteviraci_doba', 'geo_sirka', 'geo_delka', 'stranky'];
+    /**
+     * Pole v Nastaveni (seo.<pole>); JSON jsou otevírací doba, kategorie Google
+     * (seznam „gcid:…“, první = hlavní), obslužná oblast a stránky.
+     */
+    public const POLE = ['obrazek', 'subjekt', 'kategorie', 'oteviraci_doba', 'geo_sirka', 'geo_delka', 'kategorie_google', 'oblast', 'stranky'];
 
-    private const JSON = ['oteviraci_doba', 'stranky'];
+    private const JSON = ['oteviraci_doba', 'kategorie_google', 'oblast', 'stranky'];
+
+    /** Place ID místa v Googlu (tvar, jak ho čte portál Sim&Ren). */
+    public const PLACE_ID = '/^ChIJ[\w-]{10,}$/';
 
     /** @return array<string, mixed> */
     public static function nacti(): array
@@ -129,7 +135,12 @@ class NastaveniSeo
             $hodnota = $data[$pole];
 
             if (in_array($pole, self::JSON, true)) {
-                $hodnota = $pole === 'stranky' ? self::cisteStranky((array) $hodnota) : self::cistaOteviraciDoba((array) $hodnota);
+                $hodnota = match ($pole) {
+                    'stranky' => self::cisteStranky((array) $hodnota),
+                    'kategorie_google' => self::cisteKategorieGoogle((array) $hodnota),
+                    'oblast' => self::cistaOblast((array) $hodnota),
+                    default => self::cistaOteviraciDoba((array) $hodnota),
+                };
                 $hodnota = $hodnota === [] ? null : json_encode($hodnota, JSON_UNESCAPED_UNICODE);
             } else {
                 $hodnota = trim((string) $hodnota);
@@ -191,6 +202,45 @@ class NastaveniSeo
     public static function mistniFirma(): bool
     {
         return self::get('subjekt') === self::SUBJEKT_MISTNI_FIRMA;
+    }
+
+    /**
+     * Id kategorie Google Business Profile („gym“, „gcid:gym“ i „categories/gcid:gym“)
+     * → „gcid:gym“. Prázdné nebo neplatné = null.
+     */
+    public static function kategorieGoogle(mixed $hodnota): ?string
+    {
+        $id = strtolower(trim((string) $hodnota));
+        $id = preg_replace('#^(categories/)?gcid:#', '', $id);
+
+        return preg_match('/^[a-z0-9_]+$/', $id) ? 'gcid:'.$id : null;
+    }
+
+    /** @return list<string> */
+    private static function cisteKategorieGoogle(array $kategorie): array
+    {
+        return array_values(array_unique(array_filter(array_map(self::kategorieGoogle(...), array_values($kategorie)))));
+    }
+
+    /** @return list<array{nazev: string, place_id?: string, obec?: bool}> */
+    private static function cistaOblast(array $mista): array
+    {
+        $ciste = [];
+
+        foreach (array_values($mista) as $misto) {
+            $nazev = trim((string) ($misto['nazev'] ?? ''));
+            $placeId = trim((string) ($misto['place_id'] ?? ''));
+
+            if ($nazev !== '') {
+                $ciste[] = array_filter([
+                    'nazev' => $nazev,
+                    'place_id' => preg_match(self::PLACE_ID, $placeId) ? $placeId : null,
+                    'obec' => (bool) ($misto['obec'] ?? true),
+                ], fn ($h) => $h !== null);
+            }
+        }
+
+        return $ciste;
     }
 
     /** @return array<string, array{titulek: ?string, popis: ?string, obrazek: ?string}> */

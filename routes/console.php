@@ -3,6 +3,7 @@
 use App\Support\FrontaUloh;
 use App\Support\Oznameni\Odeslani;
 use App\Support\UdrzbaDatabaze;
+use App\Support\Vyhledavace\IndexNow;
 use App\Support\Zdravi;
 use Illuminate\Support\Facades\Schedule;
 
@@ -46,3 +47,11 @@ Schedule::call(function (): void {
 
 // Značka pro portál, že plánovač běží (App\Support\Zdravi).
 Schedule::call(fn () => Zdravi::znackaPlanovace())->everyMinute()->name('zdravi-planovac');
+
+// IndexNow: nové a změněné adresy ze sitemapy (po nasazení, po změně obsahu) –
+// jen produkce s klíčem z portálu a jen když je co poslat (maPraci nic neposílá ven).
+Schedule::command('simren:indexnow')
+    ->everyTenMinutes()
+    ->name('indexnow')
+    ->withoutOverlapping(10, false)
+    ->when(fn () => IndexNow::maPraci());

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\IndexNowController;
 use App\Http\Controllers\KontaktController;
 use App\Http\Controllers\MapaWebuController;
 use App\Http\Controllers\NastaveniHeslaController;
@@ -46,6 +47,8 @@ Route::permanentRedirect('/cookies.html', '/zasady-cookies');
 // server by ho vrátil dřív, než se zeptá aplikace.
 Route::get('/robots.txt', [MapaWebuController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [MapaWebuController::class, 'sitemap'])->name('sitemap');
+// Klíč IndexNow (INDEXNOW_KEY z portálu) – jiný soubor .txt vrátí 404.
+Route::get('/{klic}.txt', [IndexNowController::class, 'klic'])->where('klic', '[A-Za-z0-9-]{8,128}')->name('indexnow.klic');
 
 // Oznámení (docs/oznameni.md): centrum přihlášeného – stránka a zvoneček na webu
 // i v administraci. V každém stavu webu (odstávku je potřeba oznámit i v Údržbě).

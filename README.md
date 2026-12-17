@@ -173,6 +173,13 @@ odesílateli), validace s českými hláškami (`OdeslaniZpravy`). **Proti botů
 `@include('formulare._ochrana')` + `OchranaFormulare::jeBot()`: skryté pole a podepsaná časová past
 (< 3 s nebo > 2 h = bot; botovi se tváří odesláno), limit `throttle:formular` 3/min a 20/den z IP.
 
+**Rychlost webu (LCP)** – portál ji měří v kroku Rychlost webu (cíl pod 2,5 s), nejčastěji ji kazí velký
+obrázek nahoře a pozdě načtená písma. Hlavní obrázek úvodu vypiš přes `<x-hlavni-obrazek>` (přednostně, s
+rozměry, nikdy `loading="lazy"`) a v hlavičce `Seo::stranka(…)->hlavniObrazek(url)` (přednačtení); písma
+nadpisu a textu (.woff2) dej do `sablona.rychlost.pisma`. Obrázky v `public/` větší než 100 kB musí mít
+WebP – `php artisan simren:obrazky-webp` ho vyrobí vedle originálu, `RychlostWebuTest` hlídá, že nic
+nepřibude (výjimky – obrázek pro sdílení og:image, který musí zůstat JPEG/PNG – v `sablona.rychlost.vyjimky`).
+
 **Vyhledávače a doména**: testovací web se neindexuje – `X-Robots-Tag`, meta robots i `robots.txt`
 podle jednoho pravidla `MapaWebu::indexovat()` (jen produkce ve stavu Online; administrace, nastavení hesla
 a platby nikde). `/robots.txt` (s odkazem na sitemap) a `/sitemap.xml` skládá aplikace (`App\Support\MapaWebu`
@@ -186,13 +193,17 @@ odkazy jsou přes https, když `APP_URL` je https (i za proxy Hestie a v mailech
 (úvod `Seo::uvod()`). Vypíše `<title>`, meta description, robots, canonical (doména z `APP_URL`, bez
 parametrů), Open Graph (title, description, image s rozměry a typem, url, type, locale `cs_CZ`, site_name),
 Twitter Card (`summary_large_image`) a jeden JSON-LD `@graph`: provozovatel (`Organization`, nebo
-`LocalBusiness` s podtypem podle druhu firmy – adresa provozovny, otevírací doba, poloha), `WebSite`
+`LocalBusiness` s podtypem podle druhu firmy – adresa provozovny, otevírací doba, poloha, kategorie Google
+`additionalType: ["gcid:…"]` (první = hlavní) a obslužná oblast `areaServed`; portál z nich slaďuje Google
+firemní profil – README portálu → Google firemní profily), `WebSite`
 (`SearchAction` jen s `sablona.vyhledavani`), `WebPage`, na podstránkách `BreadcrumbList`
 (`->drobecky([...])`). Články a produkty: `->typ('article')->data(StrukturovanaData::clanek(…))`,
 `StrukturovanaData::produkt(…)` (Product + Offer). Vše z údajů webu (Hlavička a patička, SEO a měření) –
 co vyplněné není, ve výstupu chybí. Obsah webu → **SEO a měření**: výchozí popis a **obrázek pro sdílení**
 (nahrání → JPEG 1200 × 630, `Fotky::ulozSdileni` – výjimka z WebP, LinkedIn a další sítě WebP nečtou; starší WebP se pro og:image převede na JPEG kopii sám, `Fotky::jpegSdileni`), typ provozovatele (Organizace / Místní firma + druh,
-otevírací doba po řádcích, poloha), vlastní titulek / popis / obrázek každé stránky webu a **náhled, jak
+otevírací doba po řádcích, poloha, hlavní a další kategorie Google – id kategorie Business Profile, `gym` / `gcid:gym`
+/ `categories/gcid:gym` se uloží jako `gcid:gym`, pořadí přetažením – a obslužná oblast: místa s nepovinným
+Place ID `ChIJ…`), vlastní titulek / popis / obrázek každé stránky webu a **náhled, jak
 to uvidí Google a Facebook**. Obsah projektu (článek, služba) dostane totéž do svého formuláře:
 sloupec `seo` (JSON) + `SeoPole::sekce()` a na stránce `Seo::stranka(...)->zModelu($clanek)`.
 hreflang šablona nemá (web je jen česky).
@@ -282,7 +293,7 @@ samostatná aplikace** (vlastní repo, databáze a zálohy) a ostatní projekty 
 **OIDC/OAuth** – žádný projekt nečte cizí databázi. Sdílené pohledy do databáze účtů (GymPorn,
 „varianta B“ s `users` jako pohledem do identity) zůstávají, kde už jsou, ale nové projekty je
 nedostávají: přenos dat, obnova ze zálohy i migrace jednoho projektu tam zasahují do ostatních.
-Kdo SSO cookie na doméně klienta zapíná, ať počítá s tím, že na `*.test.simren.cz` by platila pro
+Kdo SSO cookie na doméně klienta zapíná, ať počítá s tím, že na `*.simrendev.cz` by platila pro
 testy všech klientů – v testu vypnout.
 
 ## Co je jinak než v čistém Laravelu
@@ -301,6 +312,8 @@ testy všech klientů – v testu vypnout.
 - `.simren/projekt.yml` – manifest pro portál (prostředí, kroky nasazení, zálohy).
 - `/zdravi` a `simren:zdravi --json` – kontrola pro portál (databáze, cache, storage, plánovač, fronta, chyby).
 - `simren:chyby --json [--od=<unix čas>]` – chyby aplikace po skupinách (otisk z `ErrorLogger`) pro portál: každá skupina je v portálu incident (výjimka, zpráva, soubor:řádek, URL, počet, poprvé/naposledy, trace). **Vyřešeno jde oběma směry:** Vyřešeno / Vrátit v portálu zapíše shim (`simren:chyby --vyresit=<otisk>` s kdo a poznámkou na stdin, `--vratit=<otisk>`), Vyřešeno (s poznámkou „Co se udělalo“) / Vrátit zpět v Logy → Chyby si portál přečte; nový výskyt chybu vrátí mezi nevyřešené na obou místech. Shim příkaz pozná podle `app/Support/ChybyAplikace.php` – nepřejmenovávat.
+  Otisk je **bez čísla řádku** (třída, soubor, hláška) – posun řádků po nasazení nezaloží novou chybu; migrace `chyby_kategorie_a_vykon` stávající otisky přepočítala a původní nechala v `otisk_drive` (portál podle něj převezme incident). Výpis (verze 2) nese `kategorie` a `uroven`: chyby z `app/Platby`, `app/Saas/Karta`, `ChybaBrany` a s kontextem `platba` jsou `platby` / `critical` a portál je hlásí hned. Odchycenou chybu jinde označíš `app(ErrorLogger::class)->capture($e, $kontext, ErrorLogger::PLATBY)`. Platby, které visí u brány déle, než se ověřují, hlásí každou hodinu `HlidaniPlateb` (jedna chyba na druh).
+- `simren:vykon --json [--dni=7]` – výkon pro portál (záložka Výkon): `MeritVykon` měří každý webový požadavek a po odeslání odpovědi ho přičte do `vykon_tras` (den × trasa: počet, histogram doby → p50/p95, dotazy na požadavek, N+1, 5xx, paměť). Pomalé dotazy (nad `VYKON_POMALY_DOTAZ_MS`, výchozí 500 ms) a opakované (stejné SQL víckrát než `VYKON_OPAKOVANY_DOTAZ`, výchozí 10× v jednom požadavku = N+1) jdou do `vykon_dotazy` s místem v kódu – jen SQL s otazníky, nikdy hodnoty. Souhrn za 24 h je i ve `/zdravi` (`vykon`). Vypnout `VYKON_MERENI=false`; data drží `logs:prune` 90 dní.
 - `simren:udrzba stav|zapnout|vypnout|pripravujeme|spustit --json [--vstup]` – Stav webu „Údržba“ a „Připravujeme“ pro portál a CRM (`App\Support\UdrzbaWebu`): u instalace je jedno tlačítko Vypnout údržbu, které vypne artisan down i Stav webu. `zapnout`/`vypnout` jen Online ↔ Údržba („Připravujeme“ se nemění), `pripravujeme` Online → Připravujeme (nová produkce na doméně klienta před předáním), `spustit` Připravujeme → Online (předání). S `--vstup` čte ze standardního vstupu JSON `{text, konec}` – text pro návštěvníky a předpokládaný konec údržby (ISO 8601) z CRM; stránka Údržba pak ukáže text a „Hotovo přibližně v 14:30“, `Retry-After` do konce. Uloží se jako `web.udrzba.text` / `web.udrzba.konec`, vypnutí nebo ruční přepnutí v administraci je smaže. Změna jde do Aktivity. Portál příkaz pozná podle souboru `app/Support/UdrzbaWebu.php`, text a Připravujeme podle konstanty `S_TEXTEM` v něm. Přihlášený (správce) vidí web v každém stavu, `/zdravi` běží vždy.
 - `simren:spravce` – účet správce z CRM (Můj účet správce): nový účet (nebo bez hesla) – heslo nikdo nezná, přijde odkaz na nastavení hesla (`reset_url`); **účet s heslem heslo nikdy nemění** a dostane jednorázové přihlášení rovnou do administrace (`login_url`, `/prihlaseni-spravce/{token}`, `App\Support\PrihlaseniZCrm`: podepsaný, 5 minut, jen jednou, v cache jen otisk; jen superadmin, druhý krok neobejde). Seedery superadminy nezakládají.
 - `simren:recenzent --json` – účet pro kontrolu obchodu (App Store, Google Play) `test@<ostrá doména>`: CRM ho u zakázky s mobilní aplikací založí tlačítkem Můj účet správce (portál → shim, JSON `{email, heslo}` jen na stdin). Běžný uživatel s ověřeným e-mailem a výchozím heslem z portálu, sloupec `users.recenzent` – mimo statistiky jako superadmin (`User::bezSuperadminu`, `User::mimoStatistiky`). Data k vyzkoušení si aplikace doplní posluchačem `App\Events\RecenzentPripraven` (idempotentně). Správce se na recenzenta nepředělá.
@@ -322,6 +335,8 @@ testy všech klientů – v testu vypnout.
 - `App\Support\Fotky` – nahrané fotky jako zmenšený WebP (`Fotky::pole(FileUpload::make(…))`), obrázek pro sdílení 1200 × 630 jako JPEG (`Fotky::poleSdileni`).
 - **Doplněk Fakturace** ([docs/fakturace.md](docs/fakturace.md)) – napojení na fakturace.simren.cz, ve výchozím stavu vypnuté (`config/sablona.php` → `doplnky.fakturace`). Klíče zapíše portál (test testovací napojení, produkce ostré), v administraci Nastavení → Fakturace: stav napojení a bankovní účet pro doklady (uloží se ve fakturaci), webhook s podpisem V2 jako událost `FakturaceUdalost`.
 - **Jazyky** ([docs/jazyky.md](docs/jazyky.md)): žádné texty natvrdo – klíče `__('oblast.skupina.klic')`, texty v `lang/cs` a `lang/en`, jazyky v `config/jazyky.php`. Jazyk určí uživatel (Profil) → výchozí; e-maily v jazyce příjemce. `php artisan jazyky:kontrola` najde texty natvrdo a chybějící překlady, `php artisan jazyky:prevod` převede texty na klíče. Nový jazyk = `lang/<kód>` + řádek v configu.
+- **Doplněk AI asistent (MCP)** ([docs/mcp.md](docs/mcp.md)) – klient připojí k webu vlastní Claude, ChatGPT nebo Mistral (MCP server na `/mcp`, přihlášení OAuth se souhlasem v administraci, pro Claude Code token klíče). AI pracuje jen nástroji z `config/mcp.php` (šablona: texty webu, SEO stránek, sekce, fotky z adresy a jejich popisy, obrázek pro sdílení; obsah projektu – stránky, novinky – přes `config/mcp.php` → `obsah`); mazání, zveřejnění a skrytí jen jako kritický návrh schválený v administraci, vratně; klíče s oprávněními, režim Jen návrhy, Změny od AI s vrácením, limity, log, vypínač. Ve výchozím stavu vypnutý (`config/sablona.php` → `doplnky.mcp`).
+- **Doplněk Mobilní aplikace** ([docs/mobilni-api.md](docs/mobilni-api.md)) – API `/api/v1` pro mobilní aplikaci se stejným kontraktem jako `simren-api-starter` (tokeny Sanctum, přihlášení e-mailem a heslem i Googlem / Applem s druhým krokem, `/ja` a smazání účtu, zapomenuté heslo, kontrola verze `X-App-Build` / 426, zařízení pro push, chyby aplikace, Universal Links / App Links a blok `odkazy_aplikace` v `/zdravi`), ve výchozím stavu vypnutý (`config/sablona.php` → `doplnky.mobil`). CRM s ním založí i repo aplikace `<název>-app` ze šablony `simren-mobil-starter`.
 - **Doplněk Platby** ([docs/platby.md](docs/platby.md)) – volitelná platební brána (Comgate REST 2.0, Mo.one, lokálně simulace), ve výchozím stavu vypnutá (`config/sablona.php` → `doplnky.platby`). Test platí vždy testovací bránou Sim&Ren (Mo.one test), produkce ostře jen s ověřenými údaji klienta; štítek „TESTOVACÍ PLATBY“, stav vždy ověřený dotazem na bránu, idempotence a zámky proti dvojímu zaplacení, historie stavů, vrácení, Platby a Nastavení → Platební brána v administraci.
 - Plánovač s `withoutOverlapping(…, false)` a obejitím zakázaného `pcntl` na HestiaCP.
 - **V cronu jen `schedule:run`** (manifest `fronta_spousti: planovac`): frontu (`queue:work --stop-when-empty`) pouští plánovač na pozadí a jen když v ní něco čeká (`App\Support\FrontaUloh`), poštovní úlohy běží jako closure uvnitř `schedule:run`. Každou minutu tak startuje jen jeden proces PHP; portál řádek cronu posouvá v rámci minuty podle názvu aplikace (`sleep N`), aby aplikace serveru nestartovaly naráz. Nová každominutová úloha patří do `Schedule::call()` s `->when()`, ne `Schedule::command()` (každý příkaz je nový proces PHP).

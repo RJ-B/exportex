@@ -62,7 +62,7 @@ return [
         'az_ho_posta_potvrdi_jako_odeslany' => '– až ho Pošta potvrdí jako odeslaný, stará schránka (i heslo) se z aplikace sama smaže.',
         'stara_schranka_je_prevzata_do_posty' => 'Stará schránka :adresa je převzatá do Pošty. Zbývá smazat SMTP z',
         'na_serveru_mail_host_mail_username' => 'na serveru (MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD…) – přes portál,',
-        'staci_jako_zaloha' => 'stačí jako záloha.',
+        'staci_jako_zaloha' => 'stačí (na produkci nikdy log).',
         'propojeni' => 'Propojení',
         'klic_zadany_rucne' => ' (klíč zadaný ručně)',
         'aplikace_v_poste' => 'Aplikace v Poště',
@@ -129,7 +129,6 @@ return [
 toto je zkušební e-mail ze schránky :adresa. Pokud ho čtete, odesílání funguje.',
     ],
     'stav_posty' => [
-        'na_produkci_se_e_maily_jen' => 'Na produkci se e-maily jen zapisují do logu (mailer „:mailer“) – nic neodchází. Propojte aplikaci s Poštou (Administrace → Pošta → Propojit s poštou).',
         'aplikace_neni_propojena_s_postou_e' => 'Aplikace není propojená s Poštou – e-maily neodcházejí (Administrace → Pošta → Propojit s poštou).',
         'posta_neprijima_zpravy_ve_fronte_ceka' => 'Pošta nepřijímá zprávy – ve frontě čeká :fronta od :parse (:query).',
         'nedoruceno_zprav_za_24_hodin_logy' => 'Nedoručeno :nedorucene zpráv za 24 hodin (Logy → E-maily).',
@@ -150,5 +149,9 @@ toto je zkušební e-mail ze schránky :adresa. Pokud ho čtete, odesílání fu
         'syrovou_zpravu_nejde_presmerovat' => 'Testovací web: zprávu bez hlaviček nejde přesměrovat na testovací schránku, proto se neodeslala.',
         'produkce_posila_z_testovaci' => 'Produkce posílá z testovací schránky :adresa – odesílatele změňte v Poště (nebo MAIL_FROM_ADDRESS / POSTA_OD v .env).',
         'odesilatel_neni_testovaci' => 'odesílatel není testovací schránka',
+    ],
+    'pojistka' => [
+        'zdravi' => 'Aplikace není propojená s Poštou a v .env je MAIL_MAILER=:mailer – na produkci by se e-maily jen zapisovaly do logu. Pojistka přepnula odesílání na Poštu, takže e-maily teď končí chybou. Propojte aplikaci s Poštou (Administrace → Pošta → Propojit s poštou) a v .env nastavte MAIL_MAILER=posta.',
+        'neodeslano_neni_propojena' => 'Neodesláno: aplikace není propojená s Poštou (Administrace → Pošta → Propojit s poštou). Na produkci se e-maily nikdy jen nezapisují do logu.',
     ],
 ];

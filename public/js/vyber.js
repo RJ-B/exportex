@@ -17,6 +17,13 @@
  * na možnost. Výjimka pro konkrétní <select>: atribut data-simren-nativni.
  */
 (function () {
+    // Jen jednou na stránce: načtený podruhé (rozložení i Filament) by každý klik zpracoval dvakrát
+    // a roletka by se otevřela a hned zavřela.
+    if (window.__simrenVyber) {
+        return;
+    }
+    window.__simrenVyber = true;
+
     var SIPKA = '<svg class="simren-vyber-sipka" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'
         + '<path stroke-linecap="round" stroke-linejoin="round" d="m6 8 4 4 4-4"/></svg>';
     var FAJFKA = '<svg class="simren-vyber-fajfka" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">'

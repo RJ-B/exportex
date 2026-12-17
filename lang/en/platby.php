@@ -204,6 +204,7 @@ return [
         'simulace' => 'Simulation',
     ],
     'platby' => [
+        'platby_visi' => 'Payments stuck: :pocet payments have been waiting for the gateway longer than they are verified – check the status with the gateway and resolve it in the administration',
         'platba_zalozena' => 'Payment created – :nazev (:rezim):match',
         'platba_zalozena_2' => 'Payment :oznaceni created – :castka_kc (:nazev, :rezim)',
         'platbu_se_nepodarilo_zalozit' => 'The payment could not be created.',

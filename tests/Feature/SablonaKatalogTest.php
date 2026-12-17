@@ -15,6 +15,10 @@ class SablonaKatalogTest extends TestCase
 
     private const OBSAHUJE = ['web', 'administrace', 'firmy', 'api', 'mobil'];
 
+    private const SERVER = ['web', 'aplikace', 'api', 'zadny'];
+
+    private const MOBIL = ['ne', 'volitelne', 'vzdy'];
+
     private function hodnota(string $text, string $klic): ?string
     {
         return preg_match('/^'.$klic.':\s*(.+?)\s*$/m', $text, $m) ? $m[1] : null;
@@ -42,6 +46,10 @@ class SablonaKatalogTest extends TestCase
         $this->assertSame([], array_diff($this->seznam($text, 'obsahuje'), self::OBSAHUJE));
         $this->assertContains($this->hodnota($text, 'test'), ['true', 'false']);
         $this->assertContains($this->hodnota($text, 'balicky'), ['true', 'false']);
+        // Krok „Server“ a „Mobilní aplikace“ v okně Realizace (CRM vybere šablonu podle kombinace).
+        $this->assertNotSame([], $this->seznam($text, 'server'));
+        $this->assertSame([], array_diff($this->seznam($text, 'server'), self::SERVER));
+        $this->assertContains($this->hodnota($text, 'mobil'), self::MOBIL);
         // Žádné tabulátory – YAML je nepřečte.
         $this->assertStringNotContainsString("\t", $text);
     }

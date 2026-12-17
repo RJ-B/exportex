@@ -32,7 +32,7 @@ class StrukturovanaData
             'logo' => ['@type' => 'ImageObject', 'url' => $url.'assets/img/logo.png', 'width' => 532, 'height' => 120],
             'image' => $url.'assets/img/og.webp',
             'description' => $c['popis'],
-            'areaServed' => array_map(fn ($o) => ['@type' => 'Place', 'name' => $o], $c['oblast']),
+            'areaServed' => array_map(fn ($o) => ['@type' => 'Place', 'name' => $o], $c['oblast']) ?: null,
             'address' => $adresa ? [
                 '@type' => 'PostalAddress',
                 'streetAddress' => trim($adresa[1]),
@@ -79,7 +79,7 @@ class StrukturovanaData
                     'name' => $c['sluzba'],
                     'serviceType' => $c['typ_sluzby'],
                     'provider' => ['@id' => $url.'#organizace'],
-                    'areaServed' => ['@type' => 'Place', 'name' => $c['oblast'][0]],
+                    'areaServed' => ['@type' => 'Place', 'name' => $c['oblast'][0] ?? null],
                     'hasOfferCatalog' => [
                         '@type' => 'OfferCatalog',
                         'name' => 'Sortiment',
