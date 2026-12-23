@@ -89,6 +89,11 @@
         },
         "platform": {
             "php": "8.5.0"
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "openspout: DoS jen v ČTEČCE ODS/XLSX. Aplikace tabulky nenačítá (žádný import), Filament z ní jen zapisuje export. Oprava je až v 5.16.1, Filament 5 vyžaduje ^4.23 – zrušit, až Filament povolí 5.x nebo vyjde 4.x s opravou."
+            }
         }
     },
     "minimum-stability": "stable",
